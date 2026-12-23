@@ -351,7 +351,7 @@ function net(ok) { $("net").hidden = false; $("net").classList.toggle("off", !ok
 function onMsg(m) {
   if (m.t === "face") { localStorage.joke = "on"; photo = m.photo; keepShot(); showShot(); }
   else if (m.t === "guests") { guests = m; showGuests(); }
-  else if (m.t === "new") { me = null; fillJoin(); show("s-join"); }
+  else if (m.t === "new") { me = null; fillJoin(); show("s-join"); needPhoto(); }
   else if (m.t === "you") {
     me = m; localStorage.room = code; pending = null;
     setFace($("meFace"), m.photo, m.color); $("meName").textContent = m.name;
@@ -502,12 +502,12 @@ async function canFeel() {   // called from a tap: iPhones only ask for permissi
   for (let i = 0; i < 10 && !feel; i++) await new Promise(r => setTimeout(r, 100));
   return !!feel;
 }
-// ponytail: FREE and SPILL are guesses (no real hand tested yet): glasses empty too fast? raise FREE; nobody spills? raise SPILL
-const FREE = 2.5, SPILL = 8;   // m/s² that costs nothing, and % per second for every m/s² above it
+// ponytail: FREE and SPILL are guesses for hopping and push-ups (no real hand tested yet): glasses empty too fast? raise FREE; nobody spills? raise SPILL
+const FREE = 3, SPILL = 2, DUEL = 3;   // m/s² that costs nothing, % per second for every m/s² above it, and how many times more in the last part (knock over each other's glass)
 const spill = (d, dt) => Math.max(0, d - FREE) * SPILL * Math.min(dt, 0.2);
 function pour(s) {
   let level = 100, base = null, last = Date.now(), dry = false;
-  const start = last + s.hold * 1000, mine = () => screen === s || screen?.q === s.q;
+  const last0 = last, start = last + s.hold * 1000, mine = () => screen === s || screen?.q === s.q;
   const paintGlass = tilt => { $("glass").firstElementChild.style.height = `calc(${level * .92}% + 70px)`; $("glass").firstElementChild.style.transform = `rotate(${Math.max(-14, Math.min(14, tilt))}deg)`; $("glassTxt").textContent = Date.now() < start ? "Houd stil…" : dry ? "Je glas is leeg!" : `Nog ${Math.ceil(level)}% vol`; };
   paintGlass(0);
   glassOn = () => {
@@ -515,7 +515,7 @@ function pour(s) {
     if (!base) base = [...feel];
     if (t < start) { base = base.map((b, i) => b + (feel[i] - b) * Math.min(1, dt * 3)); return paintGlass(0); }   // this is how the glass is held
     if (dry) return;
-    level = Math.max(0, level - spill(Math.hypot(...feel.map((v, i) => v - base[i])), dt));
+    level = Math.max(0, level - spill(Math.hypot(...feel.map((v, i) => v - base[i])), dt) * (t > last0 + s.duel * 1000 ? DUEL : 1));
     if (!level) { dry = true; navigator.vibrate?.(300); tellLevel(); }
     paintGlass((feel[0] - base[0]) * 3);
   };
@@ -589,12 +589,22 @@ let fresh = false;   // a selfie was made on this page
 const camera = () => $("photoIn").click();
 const isJoke = () => isName($("name").value || me?.name || "", "Nhi");
 function ask(text, ok, again, onAgain, onOk) {
-  setFace($("shotFace"), photo); $("shotTxt").textContent = text; $("shotOk").textContent = ok; $("shotAgain").textContent = again;
+  setFace($("shotFace"), photo); $("shotTxt").textContent = text; $("shotOk").textContent = ok; $("shotAgain").textContent = again; $("shotAgain").hidden = false;
   $("shotOk").onclick = () => { $("shot").close(); onOk?.(); };
   $("shotAgain").onclick = () => { $("shot").close(); onAgain(); };
   if (!$("shot").open) $("shot").showModal();
 }
 const showShot = () => ask("Mooie foto!", "Doorgaan", "Nieuwe foto maken", retake);
+// straight after scanning: first a selfie. A site may only open the camera after a tap, so one big button; the way out appears after a try (no camera, or not allowed)
+let noPhoto = false, tried = false;
+function needPhoto() {
+  if (photo || noPhoto) return false;
+  setFace($("shotFace"), ""); $("shotFace").innerHTML = svg("camera"); $("shotTxt").textContent = "Eerst een selfie!"; $("shotOk").textContent = "Selfie maken"; $("shotAgain").textContent = "Lukt niet? Verder zonder foto"; $("shotAgain").hidden = !tried;
+  $("shotOk").onclick = () => { tried = true; $("shotAgain").hidden = false; camera(); };
+  $("shotAgain").onclick = () => { noPhoto = true; $("shot").close(); };
+  if (!$("shot").open) $("shot").showModal();
+  return true;
+}
 function keepShot() {   // show it here, and on the TV when already in the game
   setFace($("face"), photo); $("photoHint").textContent = "Mooi! Tik om een nieuwe foto te maken";
   if (me) { localStorage.myPhoto = photo; send({ t: "join", name: me.name, photo }); }
@@ -625,6 +635,7 @@ $("joinBtn").onclick = () => {
   if (!/^[A-Z]{4}$/.test(c)) return ($("joinErr").textContent = "De code bestaat uit 4 letters.");
   if (!name) return ($("joinErr").textContent = "Vul je naam in."), $("name").focus();
   $("joinErr").textContent = "";
+  if (needPhoto()) return;
   localStorage.myName = name; if (photo) localStorage.myPhoto = photo;
   pending = { t: "join", name, photo };
   if (c !== code || ws?.readyState !== 1) { code = c; connect(); } else send(pending);

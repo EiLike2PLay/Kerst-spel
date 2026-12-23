@@ -880,7 +880,7 @@ const PARTY_ROUNDS = {
   loot:  { icon: "💰", title: "Schatkist van de Kerstman", ex: "je hebt 60 punten en de Grinch is al een keer langs geweest. Blijven of wegsluipen?", min: 2, how: ["Er komen steeds cadeaus met punten voor iedereen die binnen is. 3 keer.", "Kies elke keer: blijven voor meer, of wegsluipen met je buit?", "Komt hetzelfde gevaar twee keer? Dan is iedereen die nog binnen is alles kwijt."], pts: "Wat je meeneemt, zijn je punten. Kies je niks, dan sluip je weg", play: () => lootRound(times(3)) },
   word:  { icon: "🔤", title: "Woordrace", ex: "het woord is “tafel”. Jij typt “taart”: de T en de A vooraan worden groen.", how: ["Iedereen raadt hetzelfde woord van 5 letters. De eerste letter staat er al. 3 woorden.", "Groen = goede plek. Geel = zit erin, maar op een andere plek.", "Je hebt 5 beurten per woord en 90 seconden."], pts: "Als eerste geraden = 150 punten, dan 110, 80, 60, 40, 20", play: () => wordRound(times(3)) },
   order: { icon: "📅", title: "Op volgorde", ex: "eerst de dinosaurussen, dan de Romeinen, dan de televisie.", how: ["Je ziet 5 gebeurtenissen door elkaar. 3 keer.", "Tik ze op je telefoon aan van oud naar nieuw. Verkeerd? Tik nog een keer om hem weg te halen."], pts: "Elke gebeurtenis op de goede plek = 20 punten. Alles goed = 50 extra", play: () => orderRound(times(3)) },
-  glass: { icon: "🍷", title: "Glas vol glühwein", ex: "op tv staat “draai een rondje”. Draai je te wild, dan loopt je glas leeg.", how: ["Je telefoon is een vol glas. Houd hem stevig vast, rechtop en met het scherm naar je toe.", "Doe wat er op tv staat zonder te morsen. Bewegen of schuin houden kost glühwein! 2 keer.", "Neem de ruimte en kom niet aan elkaars telefoon. Op tafel leggen mag niet."], pts: "Minst gemorst = 150 punten, dan 110, 80, 60, 40, 20", play: () => glassRound(times(2)) },
+  glass: { icon: "🍷", title: "Glas vol glühwein", ex: "op tv staat “hinkel op één been naar Kim”. Hinkel je te wild, dan loopt je glas leeg.", how: ["Je telefoon is een vol glas. Houd hem stevig vast, rechtop en met het scherm naar je toe.", "Doe wat er op tv staat zonder te morsen. Is daarna nog niemand leeg? Probeer elkaars glas om te stoten! 2 keer.", "Neem de ruimte. Tik tegen een arm, nooit tegen de telefoon. Op tafel leggen mag niet."], pts: "Minst gemorst = 150 punten, dan 110, 80, 60, 40, 20", play: () => glassRound(times(2)) },
   dodge: { icon: "🚨", title: "Ontwijk de X!", ex: "er komt een vak op de plek van je hoofd. Buk of stap opzij voordat de teller op 0 staat.", how: CAM_HOW.dodge, pts: CAM_PTS, play: () => playCam("dodge", true) },
   freeze:{ icon: "🚨", title: "Bevries!", ex: "ren op de plek bij groen. Wordt het rood met je knie omhoog? Blijf zo staan!", how: CAM_HOW.freeze, pts: CAM_PTS, play: () => playCam("freeze", true) },
   simon: { icon: "🚨", title: "De Kerstman zegt…", ex: "“De Kerstman zegt: handen omhoog.” Doen! Alleen “Handen omhoog”? Stil blijven staan.", how: CAM_HOW.simon, pts: CAM_PTS, play: () => playCam("simon", true) },
@@ -923,7 +923,27 @@ async function explain(R, sub = "") {
   });
   if (run === quizRun) onAnswer = null;
 }
-const canPlay = k => (!PARTY_ROUNDS[k].fits || deck.some(PARTY_ROUNDS[k].fits)) && online().length >= (PARTY_ROUNDS[k].min || 1);
+const hasQs = k => !PARTY_ROUNDS[k].fits || deck.some(PARTY_ROUNDS[k].fits);
+// not enough phones connected (a locked screen, for instance): wait 1:30 with a clock. Then this game is skipped, or with nobody at all the evening stops here and is kept
+async function enough(title, key, min) {
+  const run = quizRun, short = () => run === quizRun && online().length < min;
+  if (!short()) return;
+  let n = online().length, end = now() + 90;
+  tune(null); show("quiz"); yarn("");
+  body(`<div class="rule">${motif(key, true)}<div><p class="hint"></p><div class="bignum"></div><h2>Wachten op ${min > 1 ? "genoeg telefoons" : "een telefoon"}</h2><ul class="how"><li>${min > 1 ? `Dit spel kan vanaf ${min} spelers.` : "Er is geen telefoon verbonden."} <span class="n"></span></li><li>Staat een telefoon op slot? Open hem weer met de spelpagina.</li><li>Nieuwe speler? Ga naar ${esc(location.host)}/join en vul code ${esc(room)} in.</li><li class="then"></li></ul></div></div>`);
+  inBody(".hint").textContent = title;
+  while (short()) {
+    if (online().length > n) end = now() + 90;   // someone came back: the clock starts over for the next one
+    n = online().length;
+    const left = Math.max(0, Math.ceil(end - now()));
+    inBody(".bignum").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    inBody(".n").textContent = `Nu verbonden: ${n}.`;
+    inBody(".then").textContent = n && skip ? "Is de tijd om? Dan gaan we door met het volgende spel." : "Is de tijd om? Dan pauzeert de avond. De punten blijven bewaard.";
+    if (!left) return n && skip ? skip() : goBack();
+    await sleep(200);
+  }
+}
+const canPlay = k => hasQs(k) && online().length >= (PARTY_ROUNDS[k].min || 1);
 // "Volgende spel" ends the round that is busy; the points so far stay
 let skip = null;
 $("skipBtn").onclick = () => { if (!bucket || confirm("Dit spel overslaan?")) skip?.(); };
@@ -941,7 +961,7 @@ async function playRounds(rounds, from, ev) {
     checkpoint(ev, r);
     if (r === rounds.length && !twisted(rounds)) { await twist(rounds, ev); if (run !== quizRun) return; }
     if (r >= rounds.length) break;
-    if (!canPlay(rounds[r])) continue;   // questions of this kind ran out, or not enough players
+    if (!hasQs(rounds[r])) continue;   // questions of this kind ran out
     const skipped = await Promise.race([playRound(rounds, r, ev).then(() => false), new Promise(res => (skip = () => res(true)))]);
     if (skipped) abortRound(); else if (run !== quizRun) return;
   }
@@ -951,6 +971,8 @@ async function playRounds(rounds, from, ev) {
 }
 async function playRound(rounds, r, ev) {
   const run = quizRun, R = PARTY_ROUNDS[rounds[r]];
+  await enough(R.title, R.key, R.min || 1);
+  if (run !== quizRun) return;
   x2 = isDouble(rounds, r) ? 2 : 1;
   tune(TUNE_OF[R.key]);
   if (R.icon === "🚨") { beep(880, 0.15, "square", 0.2); setTimeout(() => beep(660, 0.15, "square", 0.2), 180); }
@@ -965,8 +987,11 @@ async function playRound(rounds, r, ev) {
 const ONE_EACH = { math: "5 snelle sommen", algebra: "1 som", react: "1 poging", geo: "1 foto", tf: "1 stelling", grinch: "1 keer", spy: "1 keer", know: "1 antwoord wordt geloot", draw: "1 tekening wordt geloot", split: "ieder 1 dilemma", scale: "1 hint wordt geloot", hum: "1 liedje wordt geloot", loot: "1 schatkist", word: "1 woord", order: "1 rijtje", glass: "1 glas" };
 // the plot twist: everyone picks 5 games on the phone, the 5 with the most votes are played again for double points
 async function twist(rounds, ev) {
-  const run = quizRun, games = [...new Set(rounds)].filter(canPlay), max = Math.min(TOP, games.length);
+  const run = quizRun;
   skip = null; $("skipBtn").hidden = true;
+  await enough("Plottwist!", "★", 1);
+  if (run !== quizRun) return;
+  const games = [...new Set(rounds)].filter(canPlay), max = Math.min(TOP, games.length);
   tune("jingle");
   await intro("Plottwist!", "Het is nog niet voorbij…", "★");
   if (run !== quizRun) return;
@@ -1335,9 +1360,10 @@ async function orderRound(n) {
 }
 
 // Glas vol glühwein: the phone is a full glass and measures by itself how much is spilled
-const GLASS_DO = ["Ga staan. Zit je niet? Ga dan zitten!", "Draai één rondje om je as", "Raak met je vrije hand je knie aan", "Geef je glas over aan je andere hand", "Ga op één been staan", "Dans mee met de muziek!", "Geef iemand een high five", "Zwaai naar de tv", "Doe drie stappen opzij", "Tik met je vrije hand op je hoofd", "Zak door je knieën en kom weer omhoog", "Loop op de plaats"];
+// NAME = a player who changes every time; that player does it with OTHER
+const GLASS_DO = ["Geef NAME een high five!", "Ga op één been staan en hinkel naar NAME!", "Doe een push-up! Op je knieën mag ook.", "Loop een rondje om NAME heen!", "Geef NAME een boks!", "Doe drie squats!", "Spring drie keer omhoog!", "Geef NAME een knuffel, zonder te morsen!", "Draai twee rondjes om je as!", "Loop achteruit weg van NAME!", "Dans samen met NAME!", "Ga op de grond zitten en sta weer op!", "Raak met je vrije hand de grond aan!", "Hinkel op één been naar de tv!"];
 async function glassRound(n) {
-  const run = quizRun, cat = "🍷 Glas vol glühwein", todo = shuffle([...GLASS_DO]), HOLD = 4, STEP = 6.5, STEPS = 6;
+  const run = quizRun, cat = "🍷 Glas vol glühwein", todo = shuffle([...GLASS_DO]), HOLD = 3, STEP = 9, STEPS = 5, DUEL = 15;   // seconds; DUEL only when nobody ran dry
   for (let i = 0; i < n && run === quizRun; i++) {
     show("quiz");
     body(`${top(cat, `Glas ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq">Houd je telefoon rechtop, als een vol glas.</div><div class="hint">Tik op Klaar. Vraagt je telefoon of hij beweging mag meten? Kies dan “Sta toe”.</div><div class="answered"></div>`);
@@ -1345,11 +1371,11 @@ async function glassRound(n) {
     if (run !== quizRun) return;
     const field = online().filter(p => ready.get(p.id) === 0), no = online().filter(p => ready.get(p.id) === -1), id = `${run}-${++qSeq}`;
     if (!field.length) { say("Geen enkele telefoon kan beweging meten…", 5000); await sleep(4000); return; }
-    const level = new Map(field.map(p => [p.id, 100])), heard = new Map(), empty = [], t0 = now();   // empty = who ran dry, in order
-    body(`${top(cat, `Glas ${i + 1} / ${n}`)}<div class="timer"><i style="animation-duration:${HOLD + STEP * STEPS}s"></i></div><div class="qq">Houd stil…</div><div class="glasses">${field.map(p => `<div class="p" data-id="${esc(p.id)}"><div class="glass"><i></i></div>${av(p)}<span>${esc(p.name)}</span></div>`).join("")}</div>`);
+    const who = shuffle([...field]), level = new Map(field.map(p => [p.id, 100])), heard = new Map(), empty = [], t0 = now();   // empty = who ran dry, in order
+    body(`${top(cat, `Glas ${i + 1} / ${n}`)}<div class="timer"><i style="animation-duration:${HOLD + STEP * STEPS}s"></i></div><div class="qq">Houd stil…</div><div class="hint"></div><div class="glasses">${field.map(p => `<div class="p" data-id="${esc(p.id)}"><div class="glass"><i></i></div>${av(p)}<span>${esc(p.name)}</span></div>`).join("")}</div>`);
     const fill = () => $("quizBody").querySelectorAll(".glasses .p").forEach(el => { const v = level.get(el.dataset.id); el.querySelector(".glass i").style.height = `${v}%`; el.classList.toggle("dry", !v); });
     fill();
-    for (const p of online()) toPhone(p.id, { t: "screen", s: field.includes(p) ? { k: "glass", q: id, cat, hold: HOLD } : { k: "watch", icon: "eye", title: "Kijk naar de tv", text: "Jouw telefoon kan geen beweging meten" } });
+    for (const p of online()) toPhone(p.id, { t: "screen", s: field.includes(p) ? { k: "glass", q: id, cat, hold: HOLD, duel: HOLD + STEP * STEPS } : { k: "watch", icon: "eye", title: "Kijk naar de tv", text: "Jouw telefoon kan geen beweging meten" } });
     onAnswer = m => {
       if (m.q !== id || !level.has(m.id) || !(m.a >= 0 && m.a <= 100)) return;
       heard.set(m.id, now());
@@ -1357,9 +1383,16 @@ async function glassRound(n) {
       if (!v && level.get(m.id)) { empty.push(m.id); beep(180, 0.4, "sawtooth", 0.12); say(`${field.find(p => p.id === m.id).name} heeft alles gemorst!`); }
       level.set(m.id, v); fill();
     };
-    for (let k = -1; k < STEPS && run === quizRun && empty.length < field.length; k++) {
-      if (k >= 0) { if (!todo.length) todo.push(...shuffle([...GLASS_DO])); inBody(".qq").textContent = todo.pop(); beep(880, 0.15, "square", 0.15); }
-      for (const end = now() + (k < 0 ? HOLD : STEP); now() < end && run === quizRun && empty.length < field.length;) await sleep(200);
+    for (let k = -1; k < STEPS + (field.length > 1 && !empty.length) && run === quizRun && empty.length < field.length; k++) {
+      const duel = k === STEPS;
+      if (duel) {
+        inBody(".qq").textContent = "Niemand is leeg! Probeer elkaars glas om te stoten!"; inBody(".hint").textContent = "Tik tegen een arm of hand, niet tegen de telefoon. Wie nu beweegt, morst extra veel.";
+        inBody(".timer").innerHTML = `<i style="animation-duration:${DUEL}s"></i>`; beep(660, 0.5, "square", 0.15);
+      } else if (k >= 0) {
+        const at = todo.findLastIndex(s => field.length > 1 || !s.includes("NAME")), [task] = todo.splice(at, 1), x = who[k % who.length], y = who[(k + 1) % who.length];
+        inBody(".qq").textContent = task.replace("NAME", x.name); inBody(".hint").textContent = task.includes("NAME") ? `${x.name}: jij doet dit bij ${y.name}` : ""; beep(880, 0.15, "square", 0.15);
+      }
+      for (const end = now() + (k < 0 ? HOLD : duel ? DUEL : STEP); now() < end && run === quizRun && empty.length < field.length - duel;) await sleep(200);
     }
     if (run !== quizRun) return;
     closeQ();
@@ -1370,7 +1403,7 @@ async function glassRound(n) {
     for (const p of no) gain.set(p.id, avg);   // no sensor: the average, so nobody loses the prize because of their phone
     for (const [pid, g] of gain) { addPts(pid, g); toPhone(pid, { t: "result", ok: ranked[0].id === pid || undefined, title: `+${g} punten`, text: level.has(pid) ? `Je glas is nog ${level.get(pid)}% vol` : "Jouw telefoon meet geen beweging: je krijgt het gemiddelde" }); }
     fill();
-    inBody(".timer").innerHTML = ""; inBody(".qq").textContent = level.get(ranked[0].id) ? `${ranked[0].name} heeft het minst gemorst!` : `${ranked[0].name} hield het het langst vol!`;
+    inBody(".timer").innerHTML = ""; inBody(".hint").textContent = ""; inBody(".qq").textContent = level.get(ranked[0].id) ? `${ranked[0].name} heeft het minst gemorst!` : `${ranked[0].name} hield het het langst vol!`;
     $("quizBody").querySelectorAll(".glasses .p").forEach(el => el.insertAdjacentHTML("beforeend", `<span class="pts">+${gain.get(el.dataset.id)}</span>`));
     ding();
     await sleep(7000);

@@ -57,5 +57,5 @@ node pose-check.js
 
 ## Nog te proberen met echte mensen
 
-- **Glas vol glühwein:** hoe snel het glas leegloopt is geschat. Bijstellen kan met `FREE` en `SPILL` in `public/join.html`.
+- **Glas vol glühwein:** hoe snel het glas leegloopt is geschat. Bijstellen kan met `FREE`, `SPILL` en `DUEL` in `public/join.html`.
 - **De 4 cameraspellen:** in de kamer waar gespeeld wordt, met genoeg licht en ruimte.
