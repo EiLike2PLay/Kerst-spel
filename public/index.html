@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#a81f2b">
+<title>Kerstspellen</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a81f2b'/%3E%3Cpath fill='%23fff4e2' d='M16 4 10 12h3l-5 6h4l-6 7h9v3h2v-3h9l-6-7h4l-5-6h3z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--night:#2a0f14;--wool:#a81f2b;--wool-2:#8a1722;--pine:var(--wool-2);--pine-2:#c9444d;--snow:#fff4e2;--mute:#f6cfc4;--spruce:#14532f;--sky:#bfe3ea;--brass:#ffc53d;
+    --r:max(6px,1.2vmin);--pad:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right));--strip:max(8vh,46px);--trim:4.2vh;--ease:cubic-bezier(.22,1,.36,1);
+    --head:"Bricolage Grotesque","Familjen Grotesk",sans-serif}
+  html,body{margin:0;height:100%;background:var(--night);overflow:hidden;font-family:"Familjen Grotesk",system-ui,sans-serif;color:var(--snow);touch-action:none}
+  ::selection{background:var(--brass);color:var(--night)}
+  *{scrollbar-width:thin;scrollbar-color:var(--pine-2) transparent}
+  [hidden]{display:none!important}
+  #c{position:fixed;inset:0;width:100%;height:100%}
+  video{display:none}
+  .ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em}
+
+  /* ---------- yarn: one background colour per game (data-y on the quiz screen and on the small patches) ---------- */
+  [data-y=num],[data-y=math],[data-y=simon],[data-y=know],[data-y=scale],[data-y=loot]{--y:#14532f}
+  [data-y=geo],[data-y=herd],[data-y=draw],[data-y=algebra],[data-y=word]{--y:#1f4e79}
+  [data-y=liar],[data-y=spy],[data-y=split],[data-y=hum]{--y:#4a2560}
+  [data-y=react],[data-y=grinch],[data-y=glass]{--y:#2a0f14}
+  .kn{display:block;width:100%;height:100%}
+  .mo{display:inline-block;box-sizing:border-box;flex:none;width:2em;height:2em;padding:.16em;background:var(--y,var(--wool-2))}
+  .band{display:block;background-position:50% 0;background-repeat:repeat-x}
+  #trim{--st:calc(var(--trim)/7);position:absolute;left:0;top:0;width:100%;z-index:1;pointer-events:none}
+  #menu:has(#home.on) #trim{display:none}
+
+  /* ---------- buttons ---------- */
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:focus-visible{outline:max(3px,.5vmin) solid var(--brass);outline-offset:3px}
+  .pill,.big,.ghost{display:inline-flex;align-items:center;justify-content:center;gap:.5em;border:2px solid transparent;border-radius:var(--r);background:var(--snow);
+    color:var(--night);font-weight:700;font-size:clamp(14px,2.8vmin,60px);line-height:1.2;padding:.6em 1.1em;white-space:nowrap;transition:background .15s,border-color .15s}
+  .pill:hover,.big:hover{background:var(--brass)}
+  .pill.alt,.ghost{background:var(--pine);border-color:var(--pine-2);color:var(--snow);font-weight:600}
+  .pill.alt:hover,.ghost:hover{background:var(--pine);border-color:var(--snow)}
+  .big{font-family:var(--head);font-size:clamp(24px,6.4vmin,140px);font-weight:800;padding:.42em 1.5em}
+  .ghost{font-size:clamp(14px,2.2vmin,48px);padding:.5em .9em}
+  #camBtn,#homeBtn{position:fixed;bottom:12px;display:none;z-index:2}
+  #camBtn{right:12px;bottom:calc(12px + var(--strip))} #homeBtn{left:12px}
+  #camBtn .ic,#homeBtn .ic{margin-right:.5em}
+  #skipBtn{position:fixed;right:var(--pad);bottom:max(6px,1vh);z-index:6}
+  #quitBtn{position:absolute;left:var(--pad);bottom:max(6px,1vh);z-index:5}
+  #musicBtn{position:absolute;left:calc(var(--pad) + max(128px,19vmin));bottom:max(6px,1vh);z-index:5}
+  #quiz:has(#doneBtn) :is(#quitBtn,#musicBtn){display:none}
+
+  /* ---------- the jumper ---------- */
+  #menu{position:fixed;inset:0;z-index:3;overflow:hidden;background:var(--wool)}
+  #snow{position:absolute;inset:0;pointer-events:none}
+  #menu:not(:has(#home.on,#pick.on)) #snow{display:none}
+  .flake{position:absolute;top:-2vh;border-radius:50%;background:var(--snow);animation:fall linear infinite}
+  @keyframes fall{to{transform:translate(3vw,104vh)}}
+
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;gap:2.6vmin;padding:calc(var(--trim) + 3vh) var(--pad) 3vh;box-sizing:border-box}
+  .screen.on{display:flex;animation:enter .35s ease-out}
+  @keyframes enter{from{opacity:0}}
+  h1,h2,h3{margin:0;font-family:var(--head);font-weight:800;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
+  h2{font-size:clamp(26px,7vmin,160px)}
+  .row{display:flex;gap:1.6vmin;flex-wrap:wrap;align-items:center}
+  .tip{margin:0;color:var(--mute);max-width:75ch;font-size:clamp(13px,2.7vmin,58px);line-height:1.35}
+
+  /* home */
+  #home{--st:1.05vh;padding:3vh var(--pad) calc(var(--st)*40 + 2vh);justify-content:center;gap:4vmin}
+  h1{font-size:min(17.4vw,34vh);line-height:.92;letter-spacing:-.04em;margin-left:-.04em}
+  .start{display:flex;align-items:center;gap:3.5vmin;flex-wrap:wrap}
+  .sub{margin:0;font-size:clamp(16px,3.4vmin,74px);line-height:1.25;max-width:24ch}
+  #yoke{position:absolute;left:0;bottom:0;width:100%;animation:knit 1.2s steps(40) backwards}
+  @keyframes knit{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+
+  /* which evening: two equal choices */
+  #nights{display:grid;grid-template-columns:1fr 1fr;gap:3vw;flex:1;min-height:0}
+  .night{display:grid;grid-template:auto auto 1fr/1fr auto;column-gap:2vw;padding:3.6vmin 4vmin;border:max(3px,.5vmin) solid transparent;border-radius:var(--r);background:var(--spruce);color:var(--snow);text-align:left;overflow:hidden}
+  .night[data-d="28"]{background:#1f4e79}
+  .night:hover{border-color:var(--snow)}
+  .night b{font-family:var(--head);font-weight:800;font-size:min(15.5vw,32vh);line-height:.86;letter-spacing:-.05em}
+  .night span{font-family:var(--head);font-size:clamp(20px,6vmin,130px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  .night .kn{grid-area:1/2/span 2;width:min(20vw,44vh);height:min(20vw,44vh)}
+  .night small{grid-column:span 2;align-self:end;font-size:clamp(16px,4.3vmin,94px);font-weight:600;line-height:1.25;text-wrap:balance}
+  @media (orientation:portrait){#nights{grid-template-columns:1fr}}
+
+  /* lobby */
+  .lobby{display:flex;gap:5vw;align-items:flex-start;flex:1;min-height:0}
+  #qr{width:min(52vmin,54vh);height:min(52vmin,54vh);flex:none;background:var(--snow);border-radius:var(--r);overflow:hidden}
+  #qr svg{width:100%;height:100%;display:block}
+  #qr rect{fill:var(--snow)} #qr path{fill:var(--night)}
+  .who-in{display:flex;flex-direction:column;gap:3vmin;min-width:0;flex:1;max-height:100%}
+  .who-in .how{margin:0;font-size:clamp(14px,3.2vmin,70px);line-height:1.35}
+  .how b{overflow-wrap:anywhere} #joinUrl,#roomCode{color:var(--brass)} #roomCode{letter-spacing:.12em}
+  #roster{display:grid;grid-template-columns:repeat(3,1fr);gap:2vmin;overflow-y:auto;padding:1vmin 0}
+  #roster:has(.pcard:nth-child(7)){grid-template-columns:repeat(4,1fr)}
+  .pcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:.2vmin;min-width:0}
+  .pcard.new{animation:enter .4s ease-out}
+  .pcard .av{width:15.5vmin;height:15.5vmin;margin-bottom:.8vmin}
+  .pcard.off .av{opacity:.45}
+  .pcard.wait .av{background:none;border:max(2px,.35vmin) dashed var(--mute);box-shadow:none} .pcard.wait .av::before{color:var(--mute)}
+  .pcard .nm{font-weight:700;font-size:clamp(14px,3.2vmin,70px);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pcard.wait .nm{font-weight:500}
+  .pcard .st{font-size:clamp(12px,2.6vmin,56px);line-height:1.2;color:var(--mute)}
+  .kick{position:absolute;top:0;left:calc(50% + 7.2vmin);width:32px;height:32px;padding:0;display:grid;place-items:center;border:2px solid var(--snow);border-radius:var(--r);background:var(--wool-2);font-size:14px}
+  @media (orientation:portrait){.lobby{flex-direction:column}}
+  #players .row{justify-content:space-between}
+
+  /* program: the running order of the evening */
+  #program{gap:1.8vmin}
+  #evList{flex:1;min-height:0;overflow-y:auto}
+  .order{list-style:none;margin:0;padding:4px;display:grid;grid-template-rows:repeat(var(--rows),minmax(min-content,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 1.6vw;min-height:100%;box-sizing:border-box}
+  .order li{display:grid;border-top:max(1px,.2vmin) solid var(--pine-2)}
+  .gitem{display:grid;grid-template-columns:1.65em auto 1fr;align-items:center;gap:0 2vmin;border:0;border-radius:var(--r);background:none;text-align:left;padding:.3vmin .4vmin;font-size:clamp(14px,2.8vmin,64px)}
+  .gitem.now{background:var(--pine)}
+  .gitem .no{font-family:var(--head);font-weight:800;font-size:1.25em;font-variant-numeric:tabular-nums;text-align:right}
+  .gitem .mo{width:2.15em;height:2.15em}
+  .gitem b{font-weight:700;letter-spacing:-.01em;line-height:1.1}
+  .gitem small{display:block;font-weight:400;font-size:clamp(12px,.72em,56px);letter-spacing:0;color:var(--mute);line-height:1.3}
+  .gitem.now .no{color:var(--brass)}
+  @media (orientation:portrait){.order{grid-template-rows:none;grid-auto-flow:row}}
+  #evBtns{position:relative;gap:1.1vmin;min-height:max(44px,9vmin)}
+  #evBtns:has(.pill:not(.alt)){padding-right:max(200px,44vmin)}
+  #evBtns .pill{font-size:clamp(13px,2.3vmin,50px);padding:.5em .9em}
+  #evBtns .pill:not(.alt){position:absolute;right:0;top:0;bottom:0;max-height:max(48px,13vmin);width:max(190px,42vmin);margin:auto 0;font-family:var(--head);font-weight:800;font-size:clamp(17px,3.9vmin,86px)}
+
+  /* all games */
+  #gameList{flex:1;min-height:0;overflow-y:auto;padding-right:1.5vw}
+  .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,44vmax - 6vw),1fr));gap:0 5vw}
+  .ginfo{display:grid;grid-template-columns:auto 1fr;gap:.9vmin 2.6vmin;align-content:start;border-top:max(1px,.2vmin) solid var(--pine-2);padding:2.6vmin 0 3.6vmin;font-size:clamp(14px,2.7vmin,58px);line-height:1.4}
+  .ginfo>*{grid-column:2;margin:0;max-width:60ch}
+  .ginfo>.mo{grid-area:1/1/span 5;width:max(52px,12vmin);height:max(52px,12vmin);padding:0}
+  .ginfo h3{font-size:clamp(18px,4vmin,86px)}
+  .ginfo .tags{color:var(--mute);margin-bottom:.4vmin}
+  .ginfo .gp{font-weight:600;color:var(--brass)}
+
+  /* ---------- quiz ---------- */
+  #quiz{--pine:rgba(0,0,0,.26);--pine-2:rgba(255,244,226,.32);background:var(--y,var(--wool));padding:calc(var(--trim) + 2vh) var(--pad) var(--strip)}   /* the strip holds stop, the host's line and skip */
+  #quiz[data-y]:not([data-y=""]){--mute:#f3e0cd}
+  #quizBody{flex:1;min-height:0;display:flex;flex-direction:column;gap:2vmin}
+  .qtop{position:relative;display:flex;justify-content:space-between;align-items:center;font-size:clamp(14px,3vmin,66px);font-weight:600;font-variant-numeric:tabular-nums;min-height:1.7em}
+  .qtop .mo{background:none;width:1.9em;height:1.9em;padding:0;margin-right:.5em;vertical-align:middle}
+  .cd{position:absolute;left:50%;transform:translateX(-50%);display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;border-radius:var(--r);background:var(--snow);color:var(--night);font-family:var(--head);font-weight:800;font-size:1.25em}
+  .timer{height:max(6px,1.5vmin);background:var(--pine);flex:none}
+  .timer i{display:block;height:100%;background:var(--snow);-webkit-mask:var(--stitch) 0 0/auto 100%;mask:var(--stitch) 0 0/auto 100%;animation:shrink linear forwards}
+  @keyframes shrink{from{clip-path:inset(0)}to{clip-path:inset(0 100% 0 0)}}
+  .qq{font-family:var(--head);font-size:clamp(20px,6.2vmin,140px);font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:1.5vmin 0;text-wrap:balance}
+  .qq .av{vertical-align:middle;width:1.4em;height:1.4em}
+  .hint{margin:0;font-size:clamp(15px,3.2vmin,70px);line-height:1.3;color:var(--mute)}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,15vmin);gap:1.8vmin;flex:0 1 auto;min-height:0}
+  .tile{box-sizing:border-box;border:max(2px,.45vmin) solid var(--snow);border-radius:var(--r);padding:.6vmin 2.4vmin;font-size:clamp(15px,3.8vmin,84px);line-height:1.15;font-weight:600;color:#fff;display:flex;align-items:center;gap:2vmin;transition:opacity .4s}
+  .tiles:has(.tile:nth-child(5)) .tile{font-size:clamp(14px,3.1vmin,68px);padding-block:0}
+  .tile>b{font-variant-emoji:text;font-size:1.1em;width:1.2em;text-align:center;flex:none}
+  .tile.dim{opacity:.55}
+  .tile.ok{border-color:var(--brass);outline:max(4px,.8vmin) solid var(--brass)}
+  .tile small{display:block;font-weight:400;font-size:.68em}
+  .tile .who{margin-left:auto}
+  .who{display:flex;padding-left:1.4vmin} .who .av{width:6vmin;height:6vmin;margin-left:-1vmin}
+  /* a face: filled in the player's own colour, always with a snow ring so red and orange stand out on the wool */
+  .av{display:inline-grid;place-items:center;width:6vmin;height:6vmin;box-sizing:border-box;border-radius:50%;background:var(--c) center/cover;border:max(2px,.5vmin) solid var(--c);box-shadow:0 0 0 max(2px,.35vmin) var(--snow);flex:none;font-style:normal;overflow:hidden}
+  .av[data-i]{container-type:size}
+  .av[data-i]::before{content:attr(data-i);font-family:var(--head);font-size:62cqmin;font-weight:800;color:var(--night);line-height:1}
+  .answered{display:flex;gap:3.4vmin;margin-top:auto;padding-top:.5vmin;flex-wrap:wrap}
+  .answered .p,.turns .p{display:flex;flex-direction:column;align-items:center;gap:.7vmin;font-size:clamp(12px,2.5vmin,54px);font-weight:600;line-height:1.2}
+  .answered .av{width:9.5vmin;height:9.5vmin;transition:opacity .3s}
+  .answered .p.no .av{opacity:.45} .answered .p.no{color:var(--mute);font-weight:500}
+  .pts{font-weight:700;color:var(--brass);font-variant-numeric:tabular-nums}
+  .answered .pts{min-height:1.2em}
+  .bignum{font-family:var(--head);font-size:clamp(44px,18vmin,400px);font-weight:800;line-height:.95;letter-spacing:-.04em;color:var(--brass);font-variant-numeric:tabular-nums}
+  .guesses{display:grid;grid-template-columns:1fr;column-gap:5vw;border-bottom:max(1px,.2vmin) solid var(--pine-2)}
+  .guesses:empty{border:0}
+  .guesses:has(.guess:nth-child(4)),.guesses.two{grid-template-columns:1fr 1fr}
+  .guess{display:flex;align-items:center;gap:2vmin;border-top:max(1px,.2vmin) solid var(--pine-2);padding:.9vmin .5vmin;font-size:clamp(15px,3.1vmin,68px);animation:enter .4s ease-out backwards}
+  .guess .d{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
+  .guess .pts{min-width:3em;text-align:right} .guess span:nth-child(2):nth-last-child(2){margin-right:auto}
+
+  .gifts{display:flex;gap:4vmin;margin:auto 0}
+  .gift{display:flex;flex-direction:column;align-items:center;gap:1vmin}
+  .gift i{width:18vmin;height:18vmin}
+  .gift b{font-family:var(--head);font-size:clamp(16px,4.4vmin,96px);font-weight:800;line-height:1.1}
+  .gift .who{min-height:6.5vmin}
+  .turns{display:flex;gap:3.5vmin;flex-wrap:wrap;margin:auto 0;padding:1vmin}
+  .turns .p{font-size:clamp(14px,3.2vmin,70px)} .turns .av{width:15vmin;height:15vmin;margin-bottom:.8vmin;opacity:.45}
+  .turns .p.now{color:var(--brass);font-weight:700} .turns .p.now .av{opacity:1;box-shadow:0 0 0 max(4px,1vmin) var(--brass)}
+  .spy .av{width:20vmin;height:20vmin;margin:.5vmin}
+  .react{display:grid;place-items:center;flex:1;min-height:0;max-height:52vh;border-radius:var(--r);background:#d81e36;color:#fff;font-family:var(--head);font-size:clamp(44px,20vmin,440px);font-weight:800;letter-spacing:-.04em}
+  .react.go{background:#1c8a50}
+  .geoimg{flex:1;min-height:0;width:100%;object-fit:contain;object-position:left}
+  .said{font-family:var(--head);font-weight:800;font-size:clamp(24px,7.4vmin,170px);line-height:1.1;color:var(--brass);margin:0 0 1.5vmin;overflow-wrap:anywhere;text-wrap:balance}
+  .paper{background:#fff4e2;border-radius:var(--r);object-fit:contain;aspect-ratio:1;min-width:0;min-height:0}
+  .gallery{display:flex;flex-wrap:wrap;gap:2vmin;flex:1;min-height:0;align-content:center} .gallery .paper{height:min(27vmin,30vw)}
+  .drawrow{display:flex;gap:3vmin;flex:1;min-height:0} .drawrow .paper{height:100%;max-width:48%} .drawrow .tiles{flex:1;grid-template-columns:1fr;align-content:center}
+  .x2{background:var(--brass);color:var(--night);border-radius:var(--r);padding:0 .4em;margin-left:.5em}
+  .geomap{height:38vh;border-radius:var(--r);flex:none;color:var(--night)}
+  .geomap .av{width:40px;height:40px;border-width:4px}
+  @media (max-height:500px){.geomap{height:34vh} .tiles:has(.tile:nth-child(5)){gap:1.2vmin} .tiles:has(.tile:nth-child(5)) .tile{font-size:13px;line-height:1.05} .tiles:has(.tile:nth-child(5))~.answered .p{flex-direction:row} .tiles:has(.tile:nth-child(5))~.answered .av{width:6vmin;height:6vmin}}
+  .geomap .goal{display:grid;place-items:center;border-radius:50%;background:var(--brass);color:var(--night);font-size:24px}
+
+  /* Op de schaal, Schatkist, Woordrace, Op volgorde, Glas vol glühwein */
+  .scale{margin:auto 0;padding:0 4vmin} .rail{position:relative;height:21vmin;border-bottom:max(4px,1.2vmin) solid var(--snow);background:repeating-linear-gradient(90deg,var(--pine-2) 0 2px,transparent 2px 10%)}
+  .rail .goal{position:absolute;top:0;bottom:0;width:max(6px,1.4vmin);margin-left:max(-3px,-.7vmin);background:var(--brass)} .rail .pin{position:absolute;margin-left:-3vmin}
+  .ends{display:flex;justify-content:space-between;gap:4vmin;margin-top:1.4vmin;font-family:var(--head);font-size:clamp(18px,5vmin,110px);line-height:1.1} .ends b:last-child{text-align:right}
+  .turns.small{margin:auto 0 0} .turns.small .p{font-size:clamp(12px,2.5vmin,54px)} .turns.small .av{width:9vmin;height:9vmin;margin-bottom:.3vmin} .turns.small .p.now{color:inherit} .turns.small .p.now .av{box-shadow:0 0 0 max(2px,.35vmin) var(--snow)}
+  .loot{display:flex;gap:2.2vmin;margin:auto 0} .loot .gift{width:calc((100% - 7*2.2vmin)/8);text-align:center} .loot .gift i{width:min(100%,14vmin);height:auto;aspect-ratio:1} .loot .gift b{font-size:clamp(12px,2.7vmin,60px)} .loot .bad b{color:var(--brass)} .loot .fresh{animation:enter .4s ease-out}
+  .wordrow{display:flex;gap:1.4vmin;margin:auto 0} .wordrow i{display:grid;place-items:center;width:17vmin;height:17vmin;border-radius:var(--r);background:var(--pine);font:800 clamp(28px,11vmin,240px)/1 var(--head)}
+  .wordrow .g,.mini .g{background:#1c8a50!important} .mini .b{background:var(--brass)!important}
+  .mini{display:grid;gap:.35vmin;height:11vmin;align-content:start} .mini div{display:flex;gap:.35vmin} .mini i{width:1.8vmin;height:1.8vmin;background:var(--pine-2)}
+  .years{margin:auto 0} .years .guess{font-size:clamp(16px,4vmin,90px);padding:1.4vmin .5vmin} .years .pts{min-width:3.2em;text-align:left}
+  .glasses{display:flex;gap:4vmin;margin:auto 0;justify-content:center;flex:1;min-height:0;align-items:end} .glasses .p{display:flex;flex-direction:column;align-items:center;gap:.8vmin;font-size:clamp(12px,2.7vmin,60px);font-weight:600}
+  .glass{position:relative;width:13vmin;height:30vmin;border:max(3px,.7vmin) solid var(--snow);border-top:0;border-radius:0 0 3vmin 3vmin;overflow:hidden} .glass i{position:absolute;left:0;right:0;bottom:0;background:#d8323c;transition:height .4s} .dry{opacity:.55}
+
+  /* rules + round titles */
+  .rule{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4.5vw;margin:auto 0}
+  .rule>.mo{width:min(46vmin,25vw);height:min(46vmin,25vw);padding:0;background:none}
+  .rule h2{font-size:clamp(26px,9vmin,200px)}
+  .rules{margin:1.8vmin 0;padding:0;list-style:none;counter-reset:r;font-size:clamp(14px,min(3.5vmin,2vw),80px);font-weight:500;line-height:1.26}
+  .rules li{counter-increment:r;display:grid;grid-template-columns:1.1em 1fr;margin:.9vmin 0}
+  .rules li::before{content:counter(r);font-family:var(--head);font-weight:800;color:var(--brass)}
+  .rule .ex{margin:0 0 1.6vmin;padding:1.2vmin 2vmin;border-radius:var(--r);background:var(--snow);color:var(--night);font-size:clamp(14px,min(3.1vmin,1.8vw),72px);line-height:1.28}
+  .need{display:inline-flex;align-items:center;gap:.5em;margin:0 0 1vmin;color:var(--mute);font-size:clamp(13px,2.8vmin,60px);line-height:1.2} .need .ic{flex:none}
+  .need.cam{background:var(--brass);color:#2a0f14;font-weight:700;border-radius:var(--r);padding:.35em .7em}
+  .rulepts{margin:0;font-weight:700;color:var(--brass);font-size:clamp(14px,min(3.1vmin,1.8vw),72px);line-height:1.25}
+  .rule .hint{margin-top:2vmin}
+  #quizBody:has(.rules) .answered .av{width:8vmin;height:8vmin}
+  #quizBody:has(.rules){gap:1.4vmin}
+
+  /* Rekenrace: the sum is the hero; --n = its length */
+  .eq{margin:auto 0 0;font-family:var(--head);font-size:clamp(32px,min(25vmin,150vw/var(--n)),560px);font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .eq+.qq{color:var(--brass);font-size:clamp(22px,8vmin,180px)}
+  .answered:has(.tries) .av{opacity:1!important;width:10.5vmin;height:10.5vmin}
+  .tries{color:var(--mute);font-weight:500} .yes .tries{color:var(--brass);font-weight:700}
+  #quizBody:has(.solved) .eq{margin:0;font-size:clamp(24px,min(9vmin,100vw/var(--n)),200px)}
+  .solved{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;align-items:center;gap:0 5vmin;padding:2vmin 5vmin;border-radius:var(--r);background:var(--brass);color:var(--night);font-family:var(--head);font-size:clamp(26px,min(10vmin,6vw),230px);font-weight:800;letter-spacing:-.02em;line-height:1.02}
+  .solved .av{grid-row:span 2;width:36vmin;height:36vmin;border-width:1vmin;box-shadow:0 0 0 .8vmin var(--snow)}
+  .solved span:not(.pts){align-self:end;overflow-wrap:anywhere} .solved .pts{align-self:start;color:inherit;font-size:1.5em;font-weight:800}
+  .solved.none{display:flex;background:var(--pine);color:var(--snow)}
+  #quizBody .how{font-size:clamp(17px,4.6vmin,100px);font-weight:600}
+
+  /* scoreboard: bars knitted in the player's colour on a night track */
+  .board{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,14vmin);align-content:start;margin-top:1vmin}
+  .bar{display:grid;grid-template-columns:1.1em auto minmax(4em,20%) 1fr minmax(2.6em,auto) auto;align-items:center;gap:2.2vmin;border-top:max(1px,.2vmin) solid var(--pine-2);font-size:clamp(16px,4.4vmin,96px);font-variant-numeric:tabular-nums}
+  .bar>b,.bar .tot{font-family:var(--head);font-weight:800} .bar.lead>b,.bar.lead .tot{color:var(--brass)}
+  .bar:last-child{border-bottom:max(1px,.2vmin) solid var(--pine-2)}
+  .bar .av{width:8.4vmin;height:8.4vmin}
+  .bar .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .track{display:block;height:4.8vmin;background:var(--night)}
+  .bar .fill{display:block;height:100%;background:var(--c);-webkit-mask:var(--stitch) 0 0/auto 33.334%;mask:var(--stitch) 0 0/auto 33.334%;width:0;transition:width 1.2s var(--ease)}
+  .bar .tot{text-align:right}
+  .bar .gain{min-width:3.4em;text-align:right;font-size:.75em;color:var(--mute)}
+  /* finale: the winner gets half the screen */
+  #quizBody:has(.winner){display:grid;grid-template:1fr auto/minmax(0,1fr) minmax(0,1.15fr);gap:3vmin 4vw}
+  .winner{grid-row:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;border-radius:var(--r);background:var(--spruce);text-align:center;padding:3vmin;min-width:0}
+  .winner>.mo{width:17vmin;height:17vmin;padding:0;background:none;margin-bottom:-2vmin}
+  .winner .faces{display:flex;justify-content:center;flex-wrap:wrap;gap:2vmin} .winner .av{width:34vmin;height:34vmin;border-width:1vmin;box-shadow:0 0 0 .8vmin var(--snow)} .winner .av:not(:only-child){width:20vmin;height:20vmin}
+  .prize{margin:0;font-size:clamp(18px,4.6vmin,100px);font-weight:700;color:var(--brass);overflow-wrap:anywhere}
+  .winner h2{font-size:clamp(28px,10vmin,220px);overflow-wrap:anywhere}
+  #quizBody:has(.winner) .board{align-content:center}
+  #quizBody:has(.winner) .bar{grid-template-columns:1.1em auto 1fr auto;font-size:clamp(15px,3.8vmin,84px)}
+  #quizBody:has(.winner) :is(.track,.gain){display:none}
+  .fall{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}   /* knit confetti, once */
+  .fall i{position:absolute;top:-6vh;width:2.4vmin;height:2.9vmin;clip-path:polygon(0 0,50% 33%,100% 0,100% 67%,50% 100%,0 67%);animation:drop linear 1 forwards}
+  @keyframes drop{to{transform:translateY(112vh)}}
+
+  /* the host's line, in the strip under the game */
+  #say{position:absolute;left:50%;bottom:0;height:var(--strip);max-width:54vw;display:flex;align-items:center;transform:translateX(-50%);font-size:clamp(14px,3.1vmin,68px);font-weight:700;line-height:1.1;text-align:center;
+    opacity:0;transition:opacity .25s;pointer-events:none;z-index:4}
+  #say.on{opacity:1}
+
+  #loading{justify-content:center;gap:4vmin} #loadPic .mo{width:34vmin;height:34vmin;padding:0;background:none}
+
+  @media (prefers-reduced-motion:reduce){#snow{display:none}#menu :not(.timer i){animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<canvas id="c"></canvas>
+<div id="menu">
+  <div id="snow"></div>
+  <section id="home" class="screen on">
+    <h1>Kerstspellen</h1>
+    <div class="start">
+      <button id="startBtn" class="big">Start</button>
+      <p class="sub">Quizzen, bluffen en bewegen met de hele familie</p>
+    </div>
+    <div id="yoke"><i class="band" data-b="dots"></i><i class="band" data-b="big" style="background-color:#14532f"></i><i class="band" data-b="hearts" style="background-color:#fff4e2"></i><i class="band" data-b="zig"></i><i class="band" data-b="dots"></i></div>
+  </section>
+
+  <section id="pick" class="screen">
+    <h2>Welke avond is het?</h2>
+    <div id="nights"></div>
+    <div class="row"><button id="homeBack" class="pill alt"><i data-ic="back"></i>Terug</button></div>
+  </section>
+
+  <section id="games" class="screen">
+    <h2>Zo werken de spellen</h2>
+    <p class="tip">In de volgorde van de avond. Vóór elk spel komt de uitleg ook nog groot in beeld.</p>
+    <div id="gameList"></div>
+    <div class="row"><button id="listBack" class="pill alt"><i data-ic="back"></i>Terug</button></div>
+  </section>
+
+  <section id="program" class="screen">
+    <h2 id="evTitle"></h2>
+    <p class="tip">Elke keer dat je een avond start, komen er nieuwe vragen en een andere volgorde.</p>
+    <div id="evList"></div>
+    <div class="row" id="evBtns"></div>
+  </section>
+
+  <section id="players" class="screen">
+    <h2 id="whoTitle">Wie doen er mee?</h2>
+    <div class="lobby">
+      <div id="qr"></div>
+      <div class="who-in">
+        <p class="how">Scan de QR-code met je telefoon<br>of ga naar <b id="joinUrl"></b> met code <b id="roomCode"></b></p>
+        <div id="roster"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="backBtn" class="pill alt"><i data-ic="back"></i>Andere avond</button>
+      <button id="toProgram" class="pill">Naar het programma<i data-ic="next"></i></button>
+    </div>
+  </section>
+
+  <section id="quiz" class="screen">
+    <div id="quizBody"></div>
+    <button id="quitBtn" class="ghost"><i data-ic="x"></i>Stoppen</button>
+    <button id="musicBtn" class="ghost"></button>
+  </section>
+
+  <section id="loading" class="screen">
+    <div id="loadPic"></div>
+    <h2>De camera wordt klaargezet…</h2>
+  </section>
+  <i id="trim" class="band" data-b="zig"></i>
+  <div id="say" role="status"></div>
+</div>
+<button id="camBtn" class="ghost"><i data-ic="camera"></i>Wissel camera</button>
+<button id="homeBtn" class="ghost"><i data-ic="list"></i>Menu</button>
+<button id="skipBtn" class="ghost" hidden>Volgende spel<i data-ic="skip"></i></button>
+
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/vision_bundle.mjs";
+import { TUNE_OF, play as playTune, hush, toggleMusic, musicOn } from "./music.js";
+import { GENRES, QUESTIONS, PLACES, WORDS, HERD, BLUFF, KNOW, DRAW, SPLIT, SCALES, SONGS, WORDS5, EVENTS } from "./questions.js";
+import { EVENINGS } from "./evenings.js";
+
+// The browser may write localStorage to disk up to a minute late. A second copy in IndexedDB is written at once, so a power cut loses (almost) nothing.
+const safe = new Promise((ok, no) => { const r = indexedDB.open("kerstspellen", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => ok(r.result); r.onerror = no; });
+safe.catch(() => {});
+function backup() {
+  localStorage.savedAt = Date.now();
+  const all = { ...localStorage };
+  safe.then(db => db.transaction("s", "readwrite", { durability: "strict" }).objectStore("s").put(all, "all")).catch(() => {});
+}
+await Promise.race([new Promise(r => setTimeout(r, 5000)), safe.then(db => new Promise(ok => {
+  const r = db.transaction("s").objectStore("s").get("all");
+  r.onerror = ok;
+  r.onsuccess = () => { if (Number(r.result?.savedAt) > Number(localStorage.savedAt || 0)) Object.assign(localStorage, r.result); ok(); };
+})).catch(() => {})]);
+
+const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
+const MODEL = m => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${m}/float16/1/pose_landmarker_${m}.task`;
+
+// ---- tunables ----
+const ROUNDS = 8;
+const COLS = 6, ROWS = 3;                       // grid where X-zones can land
+const KP = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]; // nose, shoulders, elbows, wrists, hips, knees, ankles
+const COLORS = [["ROOD", "#ff3b5c"], ["BLAUW", "#2f8bff"], ["GROEN", "#20c76a"], ["GEEL", "#ffc21a"], ["PAARS", "#a855f7"], ["ORANJE", "#ff8a1f"]];
+const MAX_PLAYERS = COLORS.length;
+const warnTime = r => Math.max(1.4, 3.2 - r * 0.25);   // seconds of warning before impact
+const zoneCount = (r, n) => Math.min(COLS * ROWS - 4, 2 + n + Math.floor(r / 2));
+
+const NIGHT = "#2a0f14", SNOW = "#fff4e2", BERRY = "#cf2335", BRASS = "#ffc53d", GREEN = "#20c76a";   // same as the CSS tokens; GREEN = "go" in the camera games
+const FONT = '"Bricolage Grotesque", "Familjen Grotesk", sans-serif';
+const fontReady = document.fonts.load(`700 40px ${FONT}`).catch(() => {});   // the canvas doesn't trigger loading by itself
+
+const $ = id => document.getElementById(id);
+const video = $("video"), cv = $("c"); let ctx = cv.getContext("2d");   // the wall game draws its wall apart
+let W = 0, H = 0, DPR = 1;
+let pose, poseImg, stream, facing = "environment";   // pose: live tracking; poseImg: one-shot body silhouettes at impact
+let poses = [], bodies = [];  // latest detections: poses = clearly a person (lobby), bodies = looser (in game)
+let lastVideoTime = -1, rawCount = 0, warm = false;
+
+// ---------- setup ----------
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, 1.5);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener("resize", resize); resize();
+
+async function startCam() {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+  });
+  video.srcObject = stream;
+  await video.play();
+}
+
+async function loadPose() {
+  const fs = await FilesetResolver.forVisionTasks(WASM);
+  const opts = (model, extra) => ({
+    baseOptions: { modelAssetPath: MODEL(model) }, numPoses: 6,
+    // 0.5 (was 0.65): finds people further back / half hidden, tested on group video (5 people: avg 2 → 3 found); isHuman() still drops bags and coats
+    minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.6,
+    ...extra,
+  });
+  const make = async o => {
+    const d = delegate => PoseLandmarker.createFromOptions(fs, { ...o, baseOptions: { ...o.baseOptions, delegate } });
+    try { return await d("GPU"); } catch { return await d("CPU"); }
+  };
+  // lite = fast live tracking (in a worker); full = precise one-shot at impact
+  return Promise.all([liveTracker(opts("lite", { runningMode: "VIDEO" }), make), make(opts("full", { runningMode: "IMAGE", outputSegmentationMasks: true }))]);
+}
+// Live tracking runs in pose-worker.js: the model takes ~35 ms a frame, on the main thread that capped drawing at ~27 fps.
+// Measured with a group video: drawing ~27 → 60+ fps, still 25 detections/s. No worker (old browser)? Same model here.
+// Like the models, the worker lives for the whole visit (camera rounds reuse it), so stopAll() needn't stop it.
+function liveTracker(o, make) {
+  return new Promise(resolve => {
+    const w = new Worker("pose-worker.js", { type: "module" });
+    let ready = false;
+    const here = async () => {
+      w.terminate();
+      const m = await make(o);
+      resolve({ send(bmp, ts) { const l = m.detectForVideo(bmp, ts).landmarks || []; bmp.close(); onPoses(l); } });
+    };
+    w.onerror = () => { if (!ready) here(); };
+    w.onmessage = ({ data }) => {
+      if (data.ready) { ready = true; resolve({ send: (bmp, ts) => w.postMessage({ bmp, ts }, [bmp]) }); }
+      else if (data.error) here();
+      else onPoses(data.lms);
+    };
+    w.postMessage({ opts: o });
+  });
+}
+let inFlight = false;   // one camera frame at a time: never queue up stale frames
+function onPoses(raw) {
+  inFlight = false;
+  poses = raw.filter(isHuman);
+  bodies = raw.filter(isBody);
+  rawCount = raw.length;
+  if (state.players.length) track(state.players);
+}
+
+// ---------- icons: small line icons for the buttons (24 grid, currentColor); the games have knitted motifs, below ----------
+const ICON = {
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12v.01"/>',
+  camera: '<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20A1.5 1.5 0 0 1 21.5 9v9a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.7"/>',
+  music: '<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  list: '<path d="M4 6.5h.01M4 12h.01M4 17.5h.01M8.5 6.5H20M8.5 12H20M8.5 17.5H20"/>',
+  back: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
+  next: '<path d="M4 12h16M14 6l6 6-6 6"/>',
+  skip: '<path d="M5 5.5v13l9.5-6.5ZM19 5v14"/>',
+  x: '<path d="m6 6 12 12M18 6 6 18"/>',
+};
+const EMOJI = { "❓": "quiz", "🧮": "math", "🔢": "num", "⚖️": "tf", "⚡": "react", "🌍": "geo", "🐑": "herd", "🤥": "liar", "😈": "grinch", "🕵️": "spy", "🚨": "siren", "🏃": "dodge",
+  "🧊": "freeze", "🎅": "simon", "🧱": "wall", "🎄": "tree", "★": "star", "🎁": "gift", "🛠": "tool", "💬": "know", "🎨": "draw", "💔": "split", "📐": "algebra", "📏": "scale", "🎵": "hum", "💰": "loot", "🔤": "word", "📅": "order", "🍷": "glass" };   // the phones still get the emoji; the TV knits the motif
+const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const plain = s => s.replace(/\s*[\p{Extended_Pictographic}\uFE0F\u200D]+/gu, "").trim();   // texts shared with the phones, without their emoji
+document.querySelectorAll("[data-ic]").forEach(e => (e.outerHTML = icon(e.dataset.ic)));
+// ---------- knitting: pixel art from rows of text, every character one flat V-stitch ----------
+const YARN = { s: "#fff4e2", b: "#ffc53d", k: "#bfe3ea", r: "#d8323c", e: "#86c96a", o: "#e8935c", n: "#2a0f14", c: "#6b5560", g: "#14532f", ".": "rgba(0,0,0,.2)" };   // "." = the ground stitches
+function knit(rows, ground) {
+  const d = {};
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (ground || c !== ".") d[c] = (d[c] || "") + `M${x + 0.04} ${y}l.46.36.46-.36v.8l-.46.36-.46-.36z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="kn" viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${Object.keys(d).map(c => `<path fill="${YARN[c]}" d="${d[c]}"/>`).join("")}</svg>`;
+}
+const pad = rows => { const e = ".".repeat(rows[0].length + 2); return [e, ...rows.map(r => `.${r}.`), e]; };
+const HASH = "...ss...ss...", BRICK = "oooo.oooo.ooo", BRICK2 = "oo.oooo.oooo.", GAP = ".............";
+const FLAKE = ["......s......", "....s.s.s....", "..s..sss..s..", "...s..s..s...", ".s..s.s.s..s.", "..s..sss..s.."];
+const MOTIF = {
+  quiz: [GAP, "....sssss....", "...sssssss...", "..sss...sss..", "..sss...sss..", "........sss..", ".......sss...", "......sss....", ".....sss.....", ".....sss.....", GAP, ".....bbb.....", ".....bbb....."],
+  math: [GAP, "..b.....s...s", "..b......s.s.", "bbbbb.....s..", "..b......s.s.", "..b.....s...s", GAP, GAP, GAP, "........bbbbb", "sssss........", "........bbbbb", GAP],
+  num: [HASH, HASH, HASH, "sssssssssssss", "sssssssssssss", HASH, HASH, HASH, "bbbbbbbbbbbbb", "bbbbbbbbbbbbb", HASH, HASH, HASH],
+  tf: ["......b......", "..bbbbbbbbb..", "..b...b...b..", ".s.s..b..s.s.", ".s.s..b..s.s.", "s...s.b.s...s", "sssss.b.sssss", ".sss..b..sss.", "......b......", "......b......", "......b......", "....bbbbb....", "...bbbbbbb..."],
+  react: [".......bbbb..", "......bbbb...", ".....bbbb....", "....bbbb.....", "...bbbb......", "..bbbbbbbb...", "..bbbbbbb....", ".....bbb.....", ".....bb......", "....bb.......", "....b........", "...b.........", GAP],
+  geo: ["....kkkkk....", "..kkgggkkkk..", ".kkgggggkkgk.", ".kgggggkkggk.", "kkggggkkkgggk", "kkkggkkkkgggk", "kkkkkgkkkkggk", "kkkkgggkkkkkk", "kkkkggggkkkkk", ".kkkgggkkkgk.", ".kkkkggkkkkk.", "..kkkgkkkkk..", "....kkkkk...."],
+  herd: [GAP, "....sss.sss..", "...sssssssss.", ".bbbsssssssss", "bbbbbssssssss", "bnbbbssssssss", "bbbbsssssssss", ".bb.sssssssss", "....ssssssss.", ".....ssssss..", ".....bb..bb..", ".....bb..bb..", ".....bb..bb.."],
+  liar: [".ss.......ss.", ".sssssssssss.", ".sssssssssss.", ".snnnsssnnns.", ".snsnsssnsns.", ".sssssssssss.", ".sssssssssss.", ".srsssssssrs.", ".srrrrrrrrrs.", "..srrrrrrrs..", "...sssssss...", "....sssss....", "......s......"],
+  grinch: ["......ss.....", "....rrrr.....", "...rrrrrr....", "..rrrrrrrr...", ".sssssssssss.", ".eeeeeeeeeee.", ".enneeeeenne.", ".ebbneeenbbe.", ".eeeeeeeeeee.", ".eneeeeeeene.", "..ennnnnnne..", "...eeeeeee...", ".....eee....."],
+  spy: ["...sssssss...", "...sssssss...", "...sssssss...", "...bbbbbbb...", "sssssssssssss", GAP, ".kkkkk.kkkkk.", ".knnnkkknnnk.", ".knnnk.knnnk.", ".kkkkk.kkkkk.", GAP, "...sssssss...", "..sss...sss.."],
+  dodge: ["sssssssssssss", "srrrrrrrrrrrs", "srrrrrrrrrrrs", "srrssrrrssrrs", "srrsssrsssrrs", "srrrsssssrrrs", "srrrrsssrrrrs", "srrrsssssrrrs", "srrsssrsssrrs", "srrssrrrssrrs", "srrrrrrrrrrrs", "srrrrrrrrrrrs", "sssssssssssss"],
+  freeze: [...FLAKE, "sssssssssssss", ...[...FLAKE].reverse()],
+  slice: ["......b......", ".....b.b.....", ".....bbb.....", "....kkkkk....", "..kkkkkkkkk..", ".kkkkkkkkkkk.", ".sssssssssss.", ".srsrsrsrsrs.", ".sssssssssss.", ".kkkkkkkkkkk.", "..kkkkkkkkk..", "....kkkkk....", GAP],
+  simon: [GAP, ".....rrrr....", "....rrrrrr...", "...rrrrrrrr..", "...rrrrrrrrr.", "..rrrrrrrr.rr", "..rrrrrrrr.ss", "..rrrrrrrr.ss", ".ssssssssss..", "sssssssssss..", "sssssssssss..", ".ssssssssss..", GAP],
+  wall: [BRICK, BRICK, GAP, BRICK2, BRICK2, GAP, BRICK, BRICK, GAP, BRICK2, BRICK2, GAP, BRICK],
+  know: ["....sssss....", "...sssssss...", "...snsssns...", "...sssssss...", "...ssrrrss...", "....sssss....", ".....sss.....", "..bbbbbbbbb..", ".bbbbbbbbbbb.", "bbbbbbbbbbbbb", "bbbbbbbbbbbbb", "bbbbbbbbbbbbb", GAP],
+  draw: ["..........rr.", ".........rrrr", "........ssrrr", ".......bbssr.", "......bbbbs..", ".....bbbbb...", "....bbbbb....", "...bbbbb.....", "..sbbbb......", "..ssbb.......", ".ksss........", ".kk..........", GAP],
+  algebra: [GAP, "..bb.....bb..", "..bb.....bb..", "...bb...bb...", "...bb...bb...", "....bb.bb....", "....bbbbb....", ".....bbb.....", ".....bb......", "....bb.......", "....bb.......", "...bb........", GAP],
+  split: [GAP, "..rrr.s.eee..", ".rrrrrseeeee.", "rrrrrrseeeeee", "rrrrrrseeeeee", ".rrrrrseeeee.", "..rrrrseeee..", "...rrrseee...", "....rrsee....", ".....rse.....", "......s......", GAP, GAP],
+  scale: [GAP, GAP, GAP, "......b......", ".....bbb.....", "....bbbbb....", ".....bbb.....", "sssssssssssss", "sssssssssssss", "s..s..s..s..s", "s.....s.....s", GAP, GAP],
+  hum: [GAP, "....ssssssss.", "....ssssssss.", "....s......s.", "....s......s.", "....s......s.", "....s......s.", "....s......s.", "..sss....sss.", ".ssss...ssss.", ".ssss...ssss.", "..ss.....ss..", GAP],
+  loot: [GAP, "..rrrrrrrrr..", ".rrrrrrrrrrr.", ".rrrrrrrrrrr.", "bbbbbbbbbbbbb", "bbbbbsssbbbbb", "rrrrrsnsrrrrr", "rrrrrsnsrrrrr", "rrrrrsssrrrrr", "rrrrrrrrrrrrr", "bbbbbbbbbbbbb", GAP, GAP],
+  word: [GAP, GAP, "eeeeee.bbbbbb", "essnee.bssnbb", "esnsee.bsnsbb", "essnee.bssnbb", "esnsee.bsnsbb", "essnee.bssnbb", "eeeeee.bbbbbb", GAP, GAP, GAP, GAP],
+  order: ["..s.......s..", "sssssssssssss", "srrrrrrrrrrrs", "srrrrrrrrrrrs", "sssssssssssss", "s...........s", "s.bb..s..s..s", "s...........s", "s.s..bb..s..s", "s...........s", "s.s..s...bb.s", "s...........s", "sssssssssssss"],
+  glass: ["....k...k....", ".....k...k...", "....k...k....", GAP, "sssssssssss..", "srrrrrrrrrs..", "srrrrrrrrrsss", "srrrrrrrrrs.s", "srrrrrrrrrs.s", "srrrrrrrrrsss", "srrrrrrrrrs..", ".sssssssss...", GAP],
+  tree: ["......b......", "......e......", ".....eee.....", "....eeeee....", ".....eee.....", "....eeeee....", "...eebeeee...", "....eeeee....", "...eeeeeee...", "..eeeeeebee..", ".eeeeeeeeeee.", ".....sss.....", ".....sss....."],
+  gift: ["...ss...ss...", "..s..s.s..s..", "...sssssss...", ...Array(2).fill("bbbbbsssbbbbb"), ...Array(8).fill(".bbbbsssbbbb.")],
+  coal: [GAP, "....kkkkk....", "..kkccccck...", ".kcccccccck..", ".kccscccccck.", "kccsccccccck.", "kccccccccccck", "kccccccscccck", "kcccccsccccck", ".kccccccccck.", "..kcccccckk..", "...kkkkkk....", GAP],
+  star: ["......b......", ".....bbb.....", ".....bbb.....", "bbbbbbbbbbbbb", ".bbbbbbbbbbb.", "..bbbbbbbbb..", "...bbbbbbb...", "...bbbbbbb...", "..bbbbbbbbb..", "..bbbb.bbbb..", ".bbb.....bbb.", ".b.........b.", GAP],
+  crown: [GAP, GAP, "b.....b.....b", "bb...bbb...bb", "bbb.bbbbb.bbb", "bbbbbbbbbbbbb", "bbbbbbbbbbbbb", ".bbbbbbbbbbb.", ".brbbbkbbbrb.", ".bbbbbbbbbbb.", ".bbbbbbbbbbb.", GAP, GAP],
+  deer: ["s.s...s.s....", "s.s...s.s....", ".ss...ss.....", "..ss.ss......", "...sss.......", ".sssss.......", "rssnss.......", "...ssss.....s", "...sssssssss.", "....ssssssss.", "....s.s..s.s.", "....s.s..s.s.", "....s.s..s.s."],
+};
+const BAND = {
+  dots: ["....", "s...", "....", "..b.", "...."],
+  zig: ["......", "s.....", "bs...s", ".bs.sb", "..bsb.", "...b..", "......"],
+  hearts: ["..........", ".rr.rr....", "rrrrrrr.g.", "rrrrrrrggg", ".rrrrr..g.", "..rrr.....", "...r......", ".........."],
+  big: pad(MOTIF.deer.map((r, i) => `${r}...${MOTIF.tree[i]}..${MOTIF.freeze[i]}.`)),   // the wide band on the home screen
+};
+const tile = rows => `url("data:image/svg+xml,${encodeURIComponent(knit(rows, true).replace("<svg", `<svg width="${rows[0].length * 10}" height="${rows.length * 10}"`))}")`;
+document.querySelectorAll("[data-b]").forEach(e => {
+  const rows = BAND[e.dataset.b];
+  e.style.height = `calc(var(--st)*${rows.length})`; e.style.backgroundSize = `calc(var(--st)*${rows[0].length}) 100%`; e.style.backgroundImage = tile(rows);
+});
+document.documentElement.style.setProperty("--stitch", tile(["n"]));   // one stitch, as a mask: knitted bars
+const motif = (k, big) => { k = MOTIF[k] ? k : MOTIF[EMOJI[k]] ? EMOJI[k] : "tree"; return `<span class="mo" data-y="${k}">${knit(big ? pad(MOTIF[k]) : MOTIF[k], big)}</span>`; };
+const yarn = k => ($("quiz").dataset.y = k);   // background colour of the round
+
+// ---------- menu: screens + decor ----------
+const show = id => document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+for (let i = 0; i < 26; i++) {   // one quiet snowfall
+  const f = document.createElement("i"), s = 3 + Math.random() * 5;
+  f.className = "flake";
+  f.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;opacity:${0.25 + Math.random() * 0.5};animation-duration:${18 + Math.random() * 16}s;animation-delay:${-Math.random() * 34}s`;
+  $("snow").append(f);
+}
+const stayAwake = () => navigator.wakeLock?.request("screen").catch(() => {});
+document.addEventListener("visibilitychange", () => document.hidden || stayAwake());   // the browser drops the lock when you switch away
+$("yoke").onanimationend = e => (e.currentTarget.style.animation = "none");   // knits itself in once, not on every visit
+$("startBtn").onclick = () => {
+  audio(); jingle();
+  document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+  stayAwake();
+  show("pick");
+};
+$("backBtn").onclick = () => show("pick");
+$("homeBack").onclick = () => show("home");
+$("toProgram").onclick = () => openProgram();
+
+let camBusy = null;
+function ensureCam() {   // models + camera, loaded once and reused; parallel callers share the same load
+  return camBusy ??= (async () => {
+    const live = stream?.getTracks().some(t => t.readyState === "live");
+    [[pose, poseImg]] = await Promise.all([pose ? [pose, poseImg] : loadPose(), live ? null : startCam().catch(() => sleep(1500).then(startCam))]);   // camera dropped out: try once more before giving up
+  })().finally(() => (camBusy = null));
+}
+$("camBtn").onclick = () => { facing = facing === "user" ? "environment" : "user"; startCam(); };
+cv.onclick = () => { if (state.phase === "lobby" || (state.phase === "end" && !state.party)) startGame(); };
+
+// ---------- room: everyone joins with their own phone (server: src/worker.js) ----------
+const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+const hostKey = localStorage.hostKey ||= crypto.randomUUID();
+const room = localStorage.room || (localStorage.room = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join(""));
+let sock, players = [], onAnswer = null;
+const outbox = [];   // messages while the connection is down: sent as soon as it is back
+const tell = m => { if (sock?.readyState === 1) sock.send(JSON.stringify(m)); else outbox.push(m); };
+const toPhones = s => tell({ t: "screen", s });          // what every phone shows
+const toPhone = (id, msg) => tell({ t: "to", id, msg });  // a message for one phone
+const online = () => players.filter(p => p.online);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const av = p => `<i class="av" style="--c:${p.color};${p.photo ? `background-image:url(${p.photo})"` : `" data-i="${esc([...p.name][0] ?? "")}"`}></i>`;   // face, or the first letter of the name
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let sayT;
+function say(text, ms = 4000) {   // the host's line at the bottom of the screen
+  const b = $("say");
+  b.textContent = text; b.classList.add("on");
+  clearTimeout(sayT); sayT = setTimeout(() => b.classList.remove("on"), ms);
+}
+const oneOf = a => a[Math.floor(Math.random() * a.length)];
+const closeQ = () => { onAnswer = null; toPhones({ k: "watch", icon: "📺", title: "Kijk naar de tv", text: "" }); };
+function connectRoom() {
+  const s = sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${room}?role=host&key=${hostKey}`);
+  let heard = Date.now();
+  const beat = setInterval(() => {   // the wifi can die without an error: no sign of life for 9 s = connect again
+    if (Date.now() - heard > 9000) lost(); else if (s.readyState === 1) s.send("ping");
+  }, 3000);
+  const lost = () => { clearInterval(beat); if (s !== sock) return; sock = null; s.close(); setTimeout(connectRoom, 1500); };
+  s.onopen = () => outbox.splice(0).forEach(tell);
+  s.onmessage = e => {
+    heard = Date.now();
+    if (e.data === "pong") return;
+    const m = JSON.parse(e.data);
+    if (m.t === "players") { players = m.list; renderRoster(); }
+    else if (m.t === "answer") onAnswer?.(m);
+  };
+  s.onclose = lost;
+}
+connectRoom();
+$("roomCode").textContent = room;
+$("joinUrl").textContent = `${location.host}/join`;
+if (window.qrcode) {
+  const qr = qrcode(0, "M");
+  qr.addData(`${location.origin}/join?r=${room}`); qr.make();
+  $("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+
+const imgs = new Map();
+function photoImg(p) {   // the phone selfie as an <img> for the canvas
+  if (!p.photo) return null;
+  let e = imgs.get(p.id);
+  if (!e || e.src !== p.photo) imgs.set(p.id, (e = { src: p.photo, img: Object.assign(new Image(), { src: p.photo }) }));
+  return e.img;
+}
+const seen = new Set();
+const isName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const absent = () => EVENINGS[evDay].guests.filter(g => !online().some(p => isName(p.name, g)));   // on the guest list, not here yet
+function renderRoster() {
+  const box = $("roster"), guests = EVENINGS[evDay].guests;
+  box.innerHTML = "";
+  for (const p of players.filter(p => p.online || guests.some(g => isName(p.name, g)))) {   // not: people from the other evening who left
+    const d = document.createElement("div");
+    d.className = "pcard" + (p.online ? "" : " off") + (seen.has(p.id) ? "" : " new");
+    d.innerHTML = `${av(p)}<span class="nm"></span><span class="st"></span><button class="kick" aria-label="Uit het spel halen">${icon("x")}</button>`;
+    d.querySelector(".nm").textContent = p.name;
+    d.querySelector(".st").textContent = p.online ? "doet mee" : "offline";
+    d.querySelector(".kick").onclick = () => confirm(`${p.name} uit het spel halen?`) && tell({ t: "kick", id: p.id });
+    box.append(d);
+    if (!seen.has(p.id)) { seen.add(p.id); ding(); }
+  }
+  box.insertAdjacentHTML("beforeend", guests.filter(g => !players.some(p => isName(p.name, g))).map(g => `<div class="pcard wait">${av({ name: g, color: "currentColor" })}<span class="nm">${esc(g)}</span><span class="st">nog niet</span></div>`).join(""));
+}
+
+// ---------- choosing a game ----------
+let evDay = new Date().getDate() === 28 ? "28" : "27";
+$("nights").innerHTML = Object.entries(EVENINGS).map(([d, E]) => `<button class="night" data-d="${d}"><b>${d}</b><span>december</span>${knit(pad(MOTIF[d === "27" ? "deer" : "freeze"]), true)}<small>${esc(E.guests.join(", "))}</small></button>`).join("");
+$("nights").querySelectorAll(".night").forEach(b => (b.onclick = () => {
+  evDay = b.dataset.d;
+  $("whoTitle").textContent = `${EVENINGS[evDay].title}: wie doen er mee?`;
+  tell({ t: "guests", names: EVENINGS[evDay].guests });   // every phone can pick its name from this list
+  renderRoster(); show("players");
+}));
+function openBoard(title = "Stand") {   // the score so far, with a way back
+  showBoard(title, 0);
+  $("quizBody").insertAdjacentHTML("beforeend", `<div class="row" ><button class="pill" id="doneBtn">Terug naar het programma</button></div>`);
+  $("doneBtn").onclick = goBack;
+}
+
+function stopAll() {   // back to the menu from anywhere
+  tune(null);
+  const party = state.party;
+  quizRun++; onAnswer = null; state.party = null;
+  party?.();   // let a waiting party run finish (it sees quizRun changed and stops)
+  loopId++;   // stops the game loop
+  stream?.getTracks().forEach(t => t.stop());
+  $("camBtn").style.display = $("homeBtn").style.display = "none";
+  $("menu").style.display = "";
+  skip = null; $("skipBtn").hidden = true;
+  toPhones({ k: "lobby" });
+}
+function goBack() { stopAll(); openProgram(); }
+$("homeBtn").onclick = goBack;
+$("quitBtn").onclick = () => { if ($("doneBtn") || confirm("Dit spel stoppen? De punten blijven bewaard.")) goBack(); };
+
+// ---------- quiz ----------
+const OPT = [["▲", "#b92f28"], ["◆", "#2b5f8f"], ["●", "#8a6410"], ["■", "#2b7a4f"], ["★", "#6d4596"], ["♥", "#a34a1a"], ["✚", "#1d6e73"], ["⬟", "#59655f"]];   // same as join.html
+let x2 = 1;   // 2 in the double-points rounds after the plot twist; every place that hands out points multiplies by it
+const badge = () => (x2 > 1 ? ` <b class="x2">x2</b>` : "");
+const RANK_PTS = [150, 110, 80, 60, 40, 20];   // number questions: closest gets the most
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = n => (n >= 1000 && n <= 2100 ? String(n) : n.toLocaleString("nl-NL"));   // years without a dot: 2019, not 2.019
+const body = html => ($("quizBody").innerHTML = html);
+const inBody = sel => $("quizBody").querySelector(sel);
+// question numbers start at the clock: after a restart of the TV they must differ from those the phones already answered
+let quizRun = 0, qSeq = Date.now();
+// The total score per player. Saved on this device after every change: a refresh or crash loses nothing, and it counts on over several games/evenings.
+// Each evening has its own score: "27" and "28".
+let bucket = "", scores, before;   // before = totals at the previous scoreboard
+function useScores(b) { bucket = b; scores = new Map(JSON.parse(localStorage["scores" + b] || "[]")); before = new Map(scores); }
+useScores("");
+const saveScores = () => { localStorage["scores" + bucket] = JSON.stringify([...scores]); backup(); };
+const total = p => scores.get(p.id) || 0;
+const addPts = (id, n) => { scores.set(id, (scores.get(id) || 0) + n); saveScores(); };
+const standings = () => players.filter(p => scores.has(p.id) || p.online).sort((a, b) => total(b) - total(a));
+const leaders = () => { const l = standings(); return l.filter(p => total(p) > 0 && total(p) === total(l[0])); };
+// who sent this answer? Someone whose phone was asleep when the question started may still join in
+function sender(field, id) {
+  let p = field.find(f => f.id === id);
+  if (!p && (p = online().find(o => o.id === id))) field.push(p);
+  return p;
+}
+
+function prep(q) {
+  if (q.n != null) return { ...q, kind: "num" };
+  if (q.tf != null) return { ...q, kind: "mc", opts: ["Waar", "Niet waar"], ok: q.tf ? 0 : 1 };
+  const order = shuffle(q.a.map((_, i) => i));
+  return { ...q, kind: "mc", opts: order.map(i => q.a[i]), ok: order.indexOf(0) };
+}
+// Every item that was shown is remembered on this device. New rounds take items nobody has seen yet; when those run out, the ones from longest ago.
+const keyOf = x => x.q || x.p || x;
+const usedList = () => JSON.parse(localStorage.used || "[]");
+function seenItem(x) { const k = keyOf(x); localStorage.used = JSON.stringify([...usedList().filter(u => u !== k), k]); return x; }
+const stack = l => { const u = usedList(); return shuffle([...l]).sort((a, b) => u.indexOf(keyOf(b)) - u.indexOf(keyOf(a))); };   // taken from the end; never seen = -1 = last
+function loadDecks() { deck = stack(QUESTIONS).map(prep); places = stack(PLACES); herdDeck = stack(HERD); bluffDeck = stack(BLUFF); wordDeck = stack(WORDS); knowDeck = stack(KNOW); drawDeck = stack(DRAW); splitDeck = stack(SPLIT); decks = {}; }
+
+async function intro(title, sub, emoji = "🎄") {
+  show("quiz"); yarn("");
+  body(`<div class="rule">${motif(emoji, true)}<div><h2></h2><p class="hint"></p></div></div>`);
+  inBody("h2").textContent = title; inBody(".hint").textContent = plain(sub);
+  toPhones({ k: "watch", icon: emoji, title, text: "Kijk naar de tv 📺" });
+  jingle();
+  await sleep(3500);
+}
+
+async function askQuestion(q, i, total) {
+  seenItem(q);
+  const run = quizRun, qid = `${run}-${++qSeq}`, secs = q.kind === "num" ? 25 : 15;
+  const field = online(), answers = new Map();
+  show("quiz");
+  body(`<div class="qtop"><span>${motif(q.tf != null ? "tf" : q.kind === "num" ? "num" : "quiz")}${esc(plain(GENRES[q.g]))}${badge()}</span><span class="cd"></span><span>Vraag ${i + 1} / ${total}</span></div>
+    <div class="timer"></div>
+    <div class="qq"></div>
+    ${q.kind === "mc"
+      ? `<div class="tiles">${q.opts.map((o, k) => `<div class="tile" style="background:${OPT[k][1]}"><b>${OPT[k][0]}</b><span>${esc(o)}</span><span class="who"></span></div>`).join("")}</div>`
+      : `<div class="hint">Typ een getal op je telefoon. Wie het dichtstbij zit, wint!</div><div class="bignum">?</div>`}
+    <div class="answered"></div>`);
+  inBody(".qq").textContent = q.q;
+  const row = () => (inBody(".answered").innerHTML = field.map(p =>
+    `<div class="p ${answers.has(p.id) ? "yes" : "no"}" data-id="${p.id}">${av(p)}<span>${esc(p.name)}</span><span class="pts"></span></div>`).join(""));
+  row();
+  // first everyone reads the question on the TV; answering opens after a countdown
+  toPhones({ k: "watch", icon: "👀", title: "Lees de vraag op de tv", text: "Zo meteen mag je antwoorden" });
+  if (i === 0 || Math.random() < 0.3) say(oneOf(["Lees goed!", "Deze is lastig…", "Ogen op de tv!", "Ik weet hem wel", "Daar gaan we!"]), 2500);
+  for (let c = Math.round(Math.min(5, 2.5 + q.q.length / 35)); c > 0; c--) {   // longer question = a bit more reading time
+    inBody(".cd").textContent = c; beep(520, 0.08, "triangle", 0.12);
+    await sleep(1000);
+    if (run !== quizRun) return;
+  }
+  inBody(".cd").remove();
+  inBody(".timer").innerHTML = `<i style="animation-duration:${secs}s"></i>`;
+  beep(880, 0.15, "triangle", 0.18);
+  toPhones({ k: "q", q: qid, cat: GENRES[q.g], text: q.q, opts: q.kind === "mc" ? q.opts : null });
+  const t0 = performance.now();
+
+  await new Promise(done => {
+    const timer = setTimeout(done, secs * 1000);
+    onAnswer = m => {
+      if (m.q !== qid || answers.has(m.id)) return;
+      const a = Number(m.a);
+      if (!Number.isFinite(a) || (q.kind === "mc" && !(Number.isInteger(a) && a >= 0 && a < q.opts.length)) || !sender(field, m.id)) return;
+      answers.set(m.id, { a, t: (performance.now() - t0) / 1000 });
+      beep(1000, 0.05, "triangle", 0.1); row();
+      if (field.every(p => answers.has(p.id) || !online().some(o => o.id === p.id))) { clearTimeout(timer); done(); }
+    };
+  });
+  if (run !== quizRun) return;
+  closeQ();
+
+  // points: multiple choice = 100 for right + up to 50 for speed; numbers = ranked by how close
+  const gained = new Map(), dist = a => Math.abs(a - q.n);
+  if (q.kind === "mc") {
+    for (const [id, { a, t }] of answers) if (a === q.ok) gained.set(id, x2 * (100 + 5 * Math.round(10 * Math.max(0, 1 - t / secs))));
+  } else {
+    const sorted = [...answers].sort((x, y) => dist(x[1].a) - dist(y[1].a));
+    let rank = 0;
+    sorted.forEach(([id, { a }], k) => { if (k && dist(a) !== dist(sorted[k - 1][1].a)) rank = k; gained.set(id, x2 * (RANK_PTS[rank] ?? 20)); });
+  }
+  for (const [id, pts] of gained) addPts(id, pts);
+
+  for (const p of field) {
+    const ans = answers.get(p.id), g = gained.get(p.id) || 0;
+    const right = q.kind === "mc" ? `Het was: ${q.opts[q.ok]}` : `Het was ${fmt(q.n)}`;
+    const msg = !ans ? { ok: false, title: "Te laat!", text: right }
+      : q.kind === "mc" ? (g ? { ok: true, title: `Goed! +${g}`, text: `Totaal: ${scores.get(p.id)}` } : { ok: false, title: "Helaas…", text: right })
+      : { ok: dist(ans.a) === 0 || undefined, title: dist(ans.a) === 0 ? `Precies goed! +${g}` : `+${g} punten`, text: `Jij zei ${fmt(ans.a)}. ${right}` };
+    toPhone(p.id, { t: "result", ...msg });
+  }
+
+  ding();
+  const nameOf = id => field.find(p => p.id === id)?.name, best = [...gained].sort((a, b) => b[1] - a[1])[0];
+  say(!answers.size ? "Hallo?! Niemand??"
+    : q.kind === "num" ? (dist(answers.get(best[0]).a) === 0 ? `${nameOf(best[0])} wist het precies!` : `${nameOf(best[0])} zat het dichtst bij!`)
+    : !gained.size ? oneOf(["Oei… niemand goed!", "Die was te moeilijk"])
+    : gained.size === field.length ? "Allemaal goed!" : `${nameOf(best[0])} was het snelst!`);
+  if (q.kind === "mc") {
+    $("quizBody").querySelectorAll(".tile").forEach((el, k) => {
+      el.classList.add(k === q.ok ? "ok" : "dim");
+      el.querySelector(".who").innerHTML = field.filter(p => answers.get(p.id)?.a === k).map(av).join("");
+    });
+    $("quizBody").querySelectorAll(".answered .p").forEach(el => { const g = gained.get(el.dataset.id); el.querySelector(".pts").textContent = g ? `+${g}` : "0"; });
+  } else {
+    inBody(".bignum").textContent = fmt(q.n);
+    inBody(".hint").textContent = "Het antwoord is…";
+    const rows = [...answers].sort((x, y) => dist(x[1].a) - dist(y[1].a)).map(([id, { a }], k) => {
+      const p = field.find(f => f.id === id);
+      return `<div class="guess" style="animation-delay:${0.4 + k * 0.25}s">${av(p)}<span>${esc(p.name)}: <b>${fmt(a)}</b></span>` +
+        `<span class="d">${dist(a) ? `${fmt(dist(a))} ernaast` : "precies!"}</span><span class="pts">+${gained.get(id)}</span></div>`;
+    });
+    inBody(".answered").outerHTML = `<div class="guesses">${rows.join("") || `<p class="hint">Niemand heeft geantwoord</p>`}</div>`;
+  }
+  await sleep(q.kind === "num" ? 7000 : 5000);
+}
+
+const names = l => l.map(p => p.name).join(" & ");
+async function showBoard(title, ms) {
+  const list = standings(), max = Math.max(1, ...list.map(total));
+  const place = p => 1 + list.filter(o => total(o) > total(p)).length;   // equal points = equal place
+  const gain = new Map(list.map(p => [p.id, total(p) - (before.get(p.id) || 0)])), anyGain = [...gain.values()].some(Boolean);
+  before = new Map(scores);
+  show("quiz"); yarn("");
+  body(`<h2></h2><div class="board">${list.map(p => `<div class="bar${place(p) === 1 && total(p) ? " lead" : ""}" style="--c:${p.color}"><b>${place(p)}</b>${av(p)}<span class="nm">${esc(p.name)}</span>` +
+    `<span class="track"><span class="fill" data-w="${100 * total(p) / max}"></span></span><span class="tot">${total(p)}</span>${anyGain ? `<span class="gain">+${gain.get(p.id)}</span>` : ""}</div>`).join("")}</div>`);
+  inBody("h2").textContent = title;
+  requestAnimationFrame(() => requestAnimationFrame(() => $("quizBody").querySelectorAll(".fill").forEach(f => (f.style.width = f.dataset.w + "%"))));
+  for (const p of list) toPhone(p.id, { t: "result", ok: place(p) === 1 || undefined, title: place(p) > 1 ? `Je staat ${place(p)}e` : "Je staat eerste! 👑", text: `${total(p)} punten${anyGain ? ` · +${gain.get(p.id)} erbij` : ""}` });
+  if (ms && leaders().length > 1) say(`${names(leaders())} staan gelijk!`);
+  else if (ms && leaders().length) say(oneOf([`${list[0].name} staat bovenaan!`, `Kan iemand ${list[0].name} nog inhalen?`]));
+  if (ms) await sleep(ms);
+  return list;
+}
+
+async function finale(ev) {
+  const run = quizRun;
+  x2 = 1;
+  // equal points at the top: only those players race for it, until one is ahead (or they left)
+  for (let i = 0; i < 5; i++) {
+    const tied = leaders().filter(p => p.online);
+    if (leaders().length < 2 || tied.length < 2) break;
+    await showBoard("Gelijkspel! Beslissing…", 5000);
+    if (run !== quizRun) return;
+    say(`${names(tied)}: de snelste vinger wint!`, 5000);
+    await reaction(1, new Set(tied.map(p => p.id)));
+    if (run !== quizRun) return;
+  }
+  tune(null);
+  if (leaders().length) await intro("En de winnaar is…", "Wie gaat er met de prijs naar huis?", "crown");
+  if (run !== quizRun) return;
+  tune("jingle");
+  const list = await showBoard("Eindstand", 0);
+  fanfare();
+  const best = leaders();
+  if (best.length) {
+    if (ev) localStorage["round" + ev] = roundsOf(ev).length + 1, backup();   // evening finished
+    const h = inBody("h2"), w = document.createElement("div");
+    h.textContent = best.length > 1 ? `${names(best)} winnen samen de prijs!` : `${best[0].name} wint de prijs!`;
+    w.className = "winner"; w.innerHTML = `${motif("crown")}<div class="faces">${best.map(av).join("")}</div>`;
+    h.before(w); w.append(h);
+    const prize = ev && EVENINGS[ev].prize;
+    if (prize) w.append(Object.assign(document.createElement("p"), { className: "prize", textContent: prize }));
+    for (const p of list) toPhone(p.id, best.includes(p) ? { t: "result", ok: true, title: "Jij hebt gewonnen!", text: `${total(p)} punten. Kom je prijs halen!` }
+      : { t: "result", title: `${names(best)} ${best.length > 1 ? "winnen" : "wint"} de prijs`, text: `Jij werd ${1 + list.filter(o => total(o) > total(p)).length}e met ${total(p)} punten` });
+    $("quizBody").insertAdjacentHTML("beforeend", `<div class="fall">${Array.from({ length: 80 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${YARN["sbkre"[i % 5]]};animation-duration:${2.5 + Math.random() * 2.5}s;animation-delay:${Math.random() * 2.5}s"></i>`).join("")}</div>`);
+    say(`Gefeliciteerd ${names(best)}!`, 9000);
+  }
+  $("quizBody").insertAdjacentHTML("beforeend", `<div class="row"><button class="pill" id="doneBtn">Terug naar het programma</button></div>`);
+  $("doneBtn").onclick = goBack;
+}
+
+const CAM_HOW = {
+  dodge: ["Er verschijnen rode vakken met een X op het scherm.", "Als de teller op 0 staat, mag je lichaam er niet in zitten: duik, spring of buig eromheen!", "Na de foto staat er een kleur boven je hoofd. Tik die kleur aan op je telefoon."],
+  freeze: ["GROEN: ren zo hard je kan op de plek (knieën omhoog!). Hoe meer je beweegt, hoe meer punten.", "ROOD: de sneeuwpop kijkt! Sta stokstijf stil, want bewegen kost punten.", "Na de foto staat er een kleur boven je hoofd. Tik die kleur aan op je telefoon."],
+  simon: ["Doe de houding na en houd hem vast tot de balk leeg is, maar ALLEEN als de Kerstman het zegt 🎅.", "Zegt hij het niet? Dan niet doen, anders trap je erin!", "Na de foto staat er een kleur boven je hoofd. Tik die kleur aan op je telefoon."],
+  wall: ["Er komt een muur op je af. Iedereen heeft een eigen gat, in je eigen kleur.", "Ga staan zoals het gat en blijf zo tot de muur er is! Hoe eerder je goed staat, hoe meer punten.", "Na de foto staat er een kleur boven je hoofd. Tik die kleur aan op je telefoon."],
+};
+const CAM_PTS = "Winnaar 300 punten, dan 220, 160, 110… Doe je niet mee, dan krijg je 0";
+const times = n => (x2 > 1 ? 1 : n);   // in the double-points rounds every game has one question (Rekenrace keeps its 5 quick sums)
+const PARTY_ROUNDS = {
+  math:  { icon: "🧮", title: "Rekenrace", ex: "15 − 7. Typ 8, tik Verstuur en de volgende som staat er al.", how: ["Iedereen krijgt dezelfde 5 makkelijke sommen op de telefoon: plus, min en gedeeld door.", "Reken zo snel als je kan. Goed? Dan komt meteen de volgende.", "Fout? Dan moet je 3 seconden wachten."], pts: "Als eerste alle 5 goed = 300 punten. De rest krijgt 20 punten per goede som", play: raceRound },
+  algebra: { icon: "📐", title: "Algebra", ex: "−3y + y = 12. Dan is −2y = 12, dus y = −6. Gevraagd wordt 6y, en dat is −36.", how: ["Er komt een lastige som met letters op de tv, 3 keer. Pen en papier mag!", "Typ je antwoord op je telefoon. Is het onder nul? Tik op “± Plus of min”. Fout? Na 3 seconden mag je opnieuw.", "Heeft iemand het goed? Dan heeft de rest nog 20 seconden."], pts: "Per som: de eerste met het goede antwoord 150 punten, dan 110, 80, 60, 40, 20", play: () => mathRound(times(3)) },
+  quiz:  { icon: "❓", title: "Quizronde", ex: "“Welke kleur heeft een smurf?” Tik op Blauw. Hoe sneller, hoe meer punten.", how: ["5 vragen met 4 antwoorden.", "Tik op je telefoon het goede antwoord."], pts: "Goed = 100 punten, plus tot 50 extra als je snel bent", fits: q => q.tf == null && q.kind === "mc", play() { return questions(this.fits, times(5)); } },
+  num:   { icon: "🔢", title: "Schatten!", ex: "het goede antwoord is 100. Jij gokt 90 en een ander 130. Jij zit dichterbij en krijgt de meeste punten.", how: ["4 vragen met een getal als antwoord, zoals een jaartal.", "Typ je gok op je telefoon en tik Verstuur."], pts: "Dichtstbij = 150 punten, dan 110, 80, 60…", fits: q => q.kind === "num", play() { return questions(this.fits, times(4)); } },
+  tf:    { icon: "⚖️", title: "Waar of niet waar?", ex: "“Een spin is een insect.” Tik op Niet waar, want een spin heeft 8 poten.", how: ["5 stellingen.", "Tik op je telefoon Waar of Niet waar."], pts: "Goed = 100 punten, plus tot 50 extra als je snel bent", fits: q => q.tf != null, play() { return questions(this.fits, times(5)); } },
+  react: { icon: "⚡", title: "Snelste vinger", ex: "het scherm wordt groen. Jij tikt na 0,3 seconde, een ander na 0,4. Jij wint deze poging.", how: ["Je telefoon en de tv worden ROOD: niet tikken!", "Wordt het GROEN? Tik dan zo snel als je kan. 3 pogingen."], pts: "Snelste = 150 punten, dan 100, 70… Te vroeg getikt = 0", play: () => reaction(times(3)) },
+  geo:   { icon: "🌍", title: "Waar ter wereld?", ex: "het is de Eiffeltoren. Jij prikt Lyon (400 km ernaast), een ander Rome (1100 km). Jij krijgt 130, de ander 95.", how: ["Je ziet 5 keer een foto van een plek op de tv.", "Zet op je telefoon een speld op de wereldkaart (knijp om in te zoomen) en tik Verstuur."], pts: "Hoe dichterbij, hoe meer: binnen 100 km = 150 punten, 1000 km = 100, 5000 km = 20, andere kant van de wereld = 0", play: () => geoRound(times(5)) },
+  herd:  { icon: "🐑", title: "Kudde-denken", ex: "4 van de 6 kiezen Home Alone. Die 4 krijgen allemaal punten.", min: 2, how: ["Een vraag zonder goed antwoord, zoals: wat is de beste kerstfilm?", "Kies wat volgens jou de MEESTE anderen kiezen."], pts: "Hoor je bij de grootste groep? 100 punten. Zijn er twee groepen even groot? Dan 50. Ben je de enige? Dan ben je het rendier 🦌", play: () => herdRound(times(5)) },
+  liar:  { icon: "🤥", title: "Leugenaar!", ex: "“Een groep flamingo’s heet een ___.” Jij typt “roze wolk” en hoopt dat iemand erin trapt.", min: 2, how: ["Je ziet een raar maar waar feitje met een gat erin. 3 keer.", "Typ op je telefoon een nep-antwoord dat echt lijkt.", "Daarna kies je welk antwoord écht is."], pts: "Echte gekozen = 100 punten · trapt iemand in jouw leugen? 30 punten per persoon", play: () => liarRound(times(3)) },
+  grinch:{ icon: "😈", title: "Gifcadeautje", ex: "de Grinch stopt kolen in cadeautje 3. Kies jij 3, dan krijg je niks en de Grinch wel.", min: 2, how: ["De koploper begint als Grinch en stopt stiekem kolen in één van de 5 cadeautjes.", "De rest kiest op de telefoon een cadeautje. 3 keer, steeds een andere Grinch."], pts: "Goed cadeautje = 100 punten · de Grinch krijgt 75 per speler die de kolen pakt", play: () => grinchRound(times(3)) },
+  know:  { icon: "💬", title: "Ken je mij?", ex: "“Wat eet ??? stiekem ’s nachts? Pindakaas uit de pot.” Jij denkt: dat gaat over Kim, en Bo schreef het.", min: 3, how: ["Je krijgt op je telefoon een vraag over iemand hier. Typ een antwoord.", "De tv toont elk antwoord zonder namen: over wie gaat het, en wie schreef het?", "Schreef je het zelf? Tik dan zomaar iets, zodat niemand het merkt."], pts: "Over wie goed = 75 punten · schrijver goed = 50 · de schrijver krijgt 25 per goede gok", play: knowRound },
+  draw:  { icon: "🎨", title: "Kladkunst", ex: "jij tekent “een koe op de fiets”. Een ander verzint “verdwaald paard”. Wie de echte titel kiest, krijgt punten.", min: 3, how: ["Iedereen tekent op de telefoon iets anders. Je hebt ruim een minuut en mooi hoeft niet!", "Daarna verzin je bij tekeningen van anderen een neptitel.", "Bij elke tekening kies je op je telefoon de échte titel."], pts: "Echte titel gekozen = 75 punten · trapt iemand in jouw neptitel? 25 per persoon · de tekenaar krijgt 15 per persoon die het goed heeft", play: drawRound },
+  split: { icon: "💔", title: "Verdeel de kamer", ex: "“Je krijgt gratis pizza, maar je moet hem met je voeten eten.” Zegt de helft ja en de helft nee? Dan krijg jij 300 punten.", min: 3, how: ["Je krijgt op je telefoon het begin van een dilemma. Maak het af!", "De anderen stemmen: ja of nee?", "Probeer de groep precies in tweeën te splitsen."], pts: "Helft ja en helft nee = 300 punten voor de bedenker. Hoe schever, hoe minder. Iedereen hetzelfde = 0", play: splitRound },
+  spy:   { icon: "🕵️", title: "De Bedrieger", ex: "het woord is “sneeuwpop”. Jij zegt “wortel”. De bedrieger kent het woord niet en moet bluffen.", min: 3, how: ["Iedereen ziet op zijn telefoon een geheim woord… behalve één: de bedrieger!", "Geef om de beurt hardop één woord als hint. Niet te makkelijk!", "Stem daarna op je telefoon wie de bedrieger is."], pts: "Stem je op de bedrieger? 100 punten. Krijgt de bedrieger niet de meeste stemmen? Dan ontsnapt die en krijgt 250", play: () => spyRound(times(2)) },
+  scale: { icon: "📏", title: "Op de schaal", ex: "de schaal loopt van koud naar heet en het streepje staat bijna bij heet. Jij typt “kop thee”.", min: 2, how: ["Je ziet op je telefoon een schaal met een geheime plek. Typ iets dat daar precies past.", "De anderen zien jouw hint en schuiven naar de plek die jij bedoelde."], pts: "Precies goed = 100 punten, hoe verder weg hoe minder · de bedenker krijgt wat de anderen gemiddeld kregen", play: scaleRound },
+  hum:   { icon: "🎵", title: "Neurie-ronde", ex: "Kim neuriet “Jingle Bells”. Jij tikt snel op de goede titel.", min: 2, how: ["Kies op je telefoon één van twee liedjes.", "Ben je aan de beurt? Neurie het, zonder woorden!", "De rest kiest zo snel mogelijk de goede titel."], pts: "Goed = 60 punten, plus tot 40 extra als je snel bent · wie neuriet krijgt 25 per goede gok", play: humRound },
+  loot:  { icon: "💰", title: "Schatkist van de Kerstman", ex: "je hebt 60 punten en de Grinch is al een keer langs geweest. Blijven of wegsluipen?", min: 2, how: ["Er komen steeds cadeaus met punten voor iedereen die binnen is. 3 keer.", "Kies elke keer: blijven voor meer, of wegsluipen met je buit?", "Komt hetzelfde gevaar twee keer? Dan is iedereen die nog binnen is alles kwijt."], pts: "Wat je meeneemt, zijn je punten. Kies je niks, dan sluip je weg", play: () => lootRound(times(3)) },
+  word:  { icon: "🔤", title: "Woordrace", ex: "het woord is “tafel”. Jij typt “taart”: de T en de A vooraan worden groen.", how: ["Iedereen raadt hetzelfde woord van 5 letters. De eerste letter staat er al. 3 woorden.", "Groen = goede plek. Geel = zit erin, maar op een andere plek.", "Je hebt 5 beurten per woord en 90 seconden."], pts: "Als eerste geraden = 150 punten, dan 110, 80, 60, 40, 20", play: () => wordRound(times(3)) },
+  order: { icon: "📅", title: "Op volgorde", ex: "eerst de dinosaurussen, dan de Romeinen, dan de televisie.", how: ["Je ziet 5 gebeurtenissen door elkaar. 3 keer.", "Tik ze op je telefoon aan van oud naar nieuw. Verkeerd? Tik nog een keer om hem weg te halen."], pts: "Elke gebeurtenis op de goede plek = 20 punten. Alles goed = 50 extra", play: () => orderRound(times(3)) },
+  glass: { icon: "🍷", title: "Glas vol glühwein", ex: "op tv staat “draai een rondje”. Draai je te wild, dan loopt je glas leeg.", how: ["Je telefoon is een vol glas. Houd hem stevig vast, rechtop en met het scherm naar je toe.", "Doe wat er op tv staat zonder te morsen. Bewegen of schuin houden kost glühwein! 2 keer.", "Neem de ruimte en kom niet aan elkaars telefoon. Op tafel leggen mag niet."], pts: "Minst gemorst = 150 punten, dan 110, 80, 60, 40, 20", play: () => glassRound(times(2)) },
+  dodge: { icon: "🚨", title: "Ontwijk de X!", ex: "er komt een vak op de plek van je hoofd. Buk of stap opzij voordat de teller op 0 staat.", how: CAM_HOW.dodge, pts: CAM_PTS, play: () => playCam("dodge", true) },
+  freeze:{ icon: "🚨", title: "Bevries!", ex: "ren op de plek bij groen. Wordt het rood met je knie omhoog? Blijf zo staan!", how: CAM_HOW.freeze, pts: CAM_PTS, play: () => playCam("freeze", true) },
+  simon: { icon: "🚨", title: "De Kerstman zegt…", ex: "“De Kerstman zegt: handen omhoog.” Doen! Alleen “Handen omhoog”? Stil blijven staan.", how: CAM_HOW.simon, pts: CAM_PTS, play: () => playCam("simon", true) },
+  wall:  { icon: "🚨", title: "Gat in de muur!", ex: "jouw gat heeft twee armen omhoog. Doe je armen dus ook omhoog.", how: CAM_HOW.wall, pts: CAM_PTS, play: () => playCam("wall", true) },
+};
+for (const k in PARTY_ROUNDS) PARTY_ROUNDS[k].key = k;
+const gameTags = k => `${CAM[k] ? "Camera" : "Telefoon"}${PARTY_ROUNDS[k].min > 1 ? `, vanaf ${PARTY_ROUNDS[k].min} spelers` : ""}`;
+function openRules() {   // all games of this evening, to read beforehand (same texts as the rules screen)
+  $("gameList").innerHTML = `<div class="ggrid">${[...new Set(roundsOf(evDay))].map((k, r) => {
+    const R = PARTY_ROUNDS[k];
+    return `<div class="ginfo">${motif(k, true)}<h3>${r + 1}. ${esc(R.title)}</h3><p class="tags">${icon(CAM[k] ? "camera" : "phone")} ${gameTags(k)}</p><p>${esc(plain(R.how.filter(l => !l.startsWith("Na de foto")).join(" ")))}</p><p class="ex"><b>Voorbeeld:</b> ${esc(R.ex)}</p><p class="gp">${esc(plain(R.pts))}</p></div>`;
+  }).join("")}</div>`;
+  show("games");
+  $("gameList").scrollTop = 0;
+}
+$("listBack").onclick = () => openProgram();
+let deck = [];
+async function questions(fits, n) {
+  const qs = [], run = quizRun;
+  for (let k = deck.length; k-- && qs.length < n;) if (fits(deck[k])) qs.push(...deck.splice(k, 1));
+  for (let i = 0; i < qs.length && run === quizRun; i++) await askQuestion(qs[i], i, qs.length);
+}
+// rules before every game: on the TV, with a "got it" button on every phone (or 45 s)
+async function explain(R, sub = "") {
+  const run = quizRun, id = `${run}-${++qSeq}`, field = online(), ready = new Set();
+  show("quiz"); yarn(R.key);
+  body(`<p class="hint"></p><div class="rule">${motif(R.key, true)}<div><h2></h2><p class="need${CAM[R.key] ? " cam" : ""}">${icon(CAM[R.key] ? "camera" : "phone")}${CAM[R.key] ? "Camera-spel: ga met z’n allen voor de tv staan, met ruimte om je heen" : "Je speelt dit op je telefoon"}</p><ol class="rules">${R.how.map(l => `<li>${esc(plain(l))}</li>`).join("")}</ol>
+    <p class="ex"><b>Voorbeeld:</b> ${esc(R.ex)}</p><p class="rulepts">${esc(plain(R.pts))}</p></div></div><div class="timer"><i style="animation-duration:45s"></i></div><div class="answered"></div>`);
+  inBody(".hint").textContent = sub; inBody("h2").textContent = R.title;
+  const row = () => (inBody(".answered").innerHTML = field.map(p => `<div class="p ${ready.has(p.id) ? "yes" : "no"}">${av(p)}<span>${esc(p.name)}</span></div>`).join(""));
+  row(); say("Snappen jullie het? Tik dan op je telefoon!", 5000);
+  toPhones({ k: "q", q: id, cat: `${R.icon} ${R.title}`, text: (CAM[R.key] ? "Camera-spel: ga voor de tv staan. " : "") + R.how.map(plain).join(" "), opts: ["Snap ik! 👍"], colors: ["#1c9a58"] });
+  await new Promise(done => {
+    const timer = setTimeout(done, 45000);
+    onAnswer = m => {
+      if (m.q !== id || !field.some(p => p.id === m.id)) return;
+      ready.add(m.id); ding(); row();
+      if (field.every(p => ready.has(p.id) || !online().some(o => o.id === p.id))) { clearTimeout(timer); setTimeout(done, 900); }
+    };
+  });
+  if (run === quizRun) onAnswer = null;
+}
+const canPlay = k => (!PARTY_ROUNDS[k].fits || deck.some(PARTY_ROUNDS[k].fits)) && online().length >= (PARTY_ROUNDS[k].min || 1);
+// "Volgende spel" ends the round that is busy; the points so far stay
+let skip = null;
+$("skipBtn").onclick = () => { if (!bucket || confirm("Dit spel overslaan?")) skip?.(); };
+function abortRound() {   // everything still waiting in the old round sees that quizRun changed and stops
+  quizRun++; onAnswer = null; state.party = null; loopId++;
+  $("camBtn").style.display = $("homeBtn").style.display = "none";
+  $("menu").style.display = "";
+}
+// where an evening is, and the score at that moment: after a crash the broken round starts over with exactly these points
+const checkpoint = (ev, r) => { localStorage["start" + ev] = JSON.stringify([...scores]); localStorage["round" + ev] = r; backup(); };
+async function playRounds(rounds, from, ev) {
+  $("skipBtn").hidden = false;
+  for (let r = from; ; r++) {
+    const run = quizRun;
+    checkpoint(ev, r);
+    if (r === rounds.length && !twisted(rounds)) { await twist(rounds, ev); if (run !== quizRun) return; }
+    if (r >= rounds.length) break;
+    if (!canPlay(rounds[r])) continue;   // questions of this kind ran out, or not enough players
+    const skipped = await Promise.race([playRound(rounds, r, ev).then(() => false), new Promise(res => (skip = () => res(true)))]);
+    if (skipped) abortRound(); else if (run !== quizRun) return;
+  }
+  skip = null; $("skipBtn").hidden = true;
+  checkpoint(ev, rounds.length);
+  await finale(ev);
+}
+async function playRound(rounds, r, ev) {
+  const run = quizRun, R = PARTY_ROUNDS[rounds[r]];
+  x2 = isDouble(rounds, r) ? 2 : 1;
+  tune(TUNE_OF[R.key]);
+  if (R.icon === "🚨") { beep(880, 0.15, "square", 0.2); setTimeout(() => beep(660, 0.15, "square", 0.2), 180); }
+  // second time: everyone knows the game, only a camera game needs time to get in front of the TV
+  await (x2 > 1 && !CAM[R.key] ? intro(R.title, `Ronde ${r + 1} van ${rounds.length}: ${ONE_EACH[R.key] || "1 vraag"}, dubbele punten!`, R.icon) : explain(R, `Ronde ${r + 1} van ${rounds.length}${x2 > 1 ? ": dubbele punten!" : ""}`));
+  if (run !== quizRun) return;
+  await R.play();
+  if (run === quizRun) checkpoint(ev, r + 1);   // this round is done, also when it breaks during the scoreboard
+  if (run === quizRun && (r + 1 < rounds.length || !twisted(rounds))) await showBoard(`Stand na ronde ${r + 1} van ${rounds.length}`, 8000);
+}
+
+const ONE_EACH = { math: "5 snelle sommen", algebra: "1 som", react: "1 poging", geo: "1 foto", tf: "1 stelling", grinch: "1 keer", spy: "1 keer", know: "1 antwoord wordt geloot", draw: "1 tekening wordt geloot", split: "ieder 1 dilemma", scale: "1 hint wordt geloot", hum: "1 liedje wordt geloot", loot: "1 schatkist", word: "1 woord", order: "1 rijtje", glass: "1 glas" };
+// the plot twist: everyone picks 5 games on the phone, the 5 with the most votes are played again for double points
+async function twist(rounds, ev) {
+  const run = quizRun, games = [...new Set(rounds)].filter(canPlay), max = Math.min(TOP, games.length);
+  skip = null; $("skipBtn").hidden = true;
+  tune("jingle");
+  await intro("Plottwist!", "Het is nog niet voorbij…", "★");
+  if (run !== quizRun) return;
+  body(`<div class="timer"></div><div class="rule">${motif("★", true)}<div><h2>Plottwist!</h2><div class="qq">Kies op je telefoon ${max} spellen</div><p class="hint">De ${max} met de meeste stemmen spelen we opnieuw, met nieuwe vragen en dubbele punten!</p></div></div><div class="answered"></div>`);
+  const votes = await collect(() => ({ k: "pick", cat: "Plottwist!", text: `Kies ${max} spellen voor dubbele punten`, opts: games.map(k => PARTY_ROUNDS[k].title), max }), 60,
+    a => (Array.isArray(a) && a.length && a.length <= max && new Set(a).size === a.length && a.every(i => pick(games.length)(i) != null) ? a : null));
+  if (run !== quizRun) return;
+  const n = k => [...votes.values()].filter(a => a.includes(games.indexOf(k))).length;
+  const best = shuffle([...games]).sort((a, b) => n(b) - n(a)).slice(0, max);   // equal votes: by lot
+  body(`<div class="qtop"><span>Plottwist!</span></div><h2>Deze spelen we voor dubbele punten</h2><div class="guesses">${best.map((k, i) => `<div class="guess" style="animation-delay:${(max - i) * 0.6}s">${motif(k)}<span>${esc(PARTY_ROUNDS[k].title)}</span><span class="pts">${n(k)} ${n(k) === 1 ? "stem" : "stemmen"}</span></div>`).join("")}</div>`);
+  toPhones({ k: "watch", icon: "★", title: "Dubbele punten!", text: "Kijk op tv welke spellen terugkomen" });
+  fanfare();
+  await sleep(8000);
+  if (run !== quizRun) return;
+  const at = rounds.length;
+  rounds.push(...best.reverse());   // the favourite comes last
+  localStorage["plan" + ev] = JSON.stringify(rounds);
+  checkpoint(ev, at);
+  $("skipBtn").hidden = false;
+}
+
+// ---------- 27 and 28 December: a fixed program, own questions and own score per evening ----------
+// The order of an evening: shuffled at every new start and then kept, so a restart of the device continues in the same order.
+const WRITE_GAMES = ["liar", "know", "draw", "split", "spy", "scale"], PHONE_GAMES = ["liar", "know", "draw", "split", "quiz", "num", "tf", "math", "algebra", "react", "geo", "herd", "grinch", "spy", "scale", "hum", "loot", "word", "order", "glass"], CAM_GAMES = ["dodge", "freeze", "simon", "wall"], CAM_AT = [4, 9, 14, 19];   // camera rounds spread out
+const FIRST = PHONE_GAMES.length + CAM_GAMES.length, TOP = 5;   // every game once, then everyone votes and the most popular ones come back for double points
+const isDouble = (l, r) => l.indexOf(l[r]) < r, twisted = l => new Set(l).size < l.length;   // a game that comes back counts double
+function newRounds() {
+  let l;
+  do {
+    l = shuffle([...PHONE_GAMES]);
+    const cams = shuffle([...CAM_GAMES]);
+    CAM_AT.forEach((at, i) => l.splice(at, 0, cams[i]));
+  } while (["grinch", "algebra", "glass", "hum", ...WRITE_GAMES].includes(l[0])          // an easy start
+    || ["grinch", "spy"].includes(l.at(-1))                          // and an end where everyone can score
+    || l.some((k, i) => WRITE_GAMES.includes(k) && WRITE_GAMES.includes(l[i + 1])));   // never two thinking-up games in a row
+  return l;
+}
+function roundsOf(ev, fresh) {
+  const old = localStorage["plan" + ev];   // a saved order from an older version, not started yet: make a new one
+  if (fresh || !old || (!Number(localStorage["round" + ev] || 0) && JSON.parse(old).length !== FIRST)) { localStorage["plan" + ev] = JSON.stringify(newRounds()); localStorage["round" + ev] = 0; }
+  const l = JSON.parse(localStorage["plan" + ev]);
+  for (let gone; (gone = l.indexOf("slice")) >= 0;) {   // busy with an evening that still had Kerstbal-hakken: take it out, go on at the same game
+    l.splice(gone, 1);
+    const r = Number(localStorage["round" + ev]);
+    if (gone < r) localStorage["round" + ev] = r - 1;
+    localStorage["plan" + ev] = JSON.stringify(l);
+  }
+  if (l.length < FIRST && !twisted(l) && Number(localStorage["round" + ev]) <= l.length) {   // busy with a shorter evening from an older version: the missing games come after it
+    l.push(...newRounds().filter(k => !l.includes(k)));
+    localStorage["plan" + ev] = JSON.stringify(l);
+  }
+  return l;
+}
+function wipe() {   // forget scores, order and used questions of both evenings, also in the second copy (backup)
+  if (!confirm("Alles wissen? De stand van beide avonden gaat weg en vragen die al geweest zijn kunnen terugkomen.")) return;
+  for (const k of Object.keys(localStorage)) if (/^(scores|start|round|plan|used)/.test(k)) localStorage.removeItem(k);
+  scores = new Map(); before = new Map();
+  backup(); openProgram();
+}
+function openProgram() {
+  const E = EVENINGS[evDay], rounds = roundsOf(evDay), next = Number(localStorage["round" + evDay] || 0), last = rounds.length, done = next > last;   // last = only the final result is left
+  const btn = (html, cls, click) => Object.assign(document.createElement("button"), { className: "pill" + cls, innerHTML: html, onclick: click });
+  useScores(evDay);
+  $("evTitle").textContent = E.title;
+  $("evList").innerHTML = `<ol class="order" style="--rows:${Math.ceil(rounds.length / 4)}">${rounds.map((k, r) =>
+    `<li><div class="gitem${next && r === next ? " now" : ""}"><span class="no">${r + 1}</span>${motif(k)}<b>${esc(PARTY_ROUNDS[k].title)}<small>${isDouble(rounds, r) ? "Dubbele punten" : CAM[k] ? "Camera" : "Telefoon"}</small></b></div></li>`).join("")}</ol>`;
+  const restart = () => confirm(`${E.title} opnieuw beginnen? De stand gaat naar 0.`) && runEvening(0, true);
+  $("evBtns").replaceChildren(btn(`${icon("back")}Terug`, " alt", () => { renderRoster(); show("players"); }), btn(`${icon("list")}Uitleg spellen`, " alt", openRules),
+    btn(musicLabel(), " alt music", flipMusic),
+    ...(scores.size ? [btn("Stand", " alt", () => { useScores(evDay); openBoard(`Stand ${E.title}`); })] : []),
+    ...(next ? [btn("Opnieuw", " alt", restart)] : []),
+    ...(localStorage.used ? [btn("Geheugen wissen", " alt", wipe)] : []),
+    ...(done ? [] : [btn(next === last ? (!twisted(rounds) ? "Naar de plottwist" : "Naar de einduitslag") : next ? `Verder bij ronde ${next + 1}` : "Start de avond", "", () => runEvening(next))]));
+  show("program");
+}
+async function runEvening(from, again) {   // again = "Opnieuw": a new order and score 0; continuing keeps both
+  const ev = evDay, E = EVENINGS[ev];
+  if (!online().length) return alert("Er doet nog niemand mee: laat iedereen eerst de QR-code scannen.");
+  if (!from && absent().length && !confirm(`Nog niet binnen: ${absent().join(", ")}. Toch starten?`)) return;
+  audio();
+  const run = ++quizRun, rounds = roundsOf(ev, again);
+  useScores(ev);
+  scores = new Map(from ? JSON.parse(localStorage["start" + ev] || "[]") : []); before = new Map(scores); saveScores();
+  loadDecks();
+  ensureCam().catch(() => {});
+  await intro(`${E.title}!`, `${FIRST} spellen. Wie wint de prijs?`, "🎁");
+  if (run === quizRun) await playRounds(rounds, from, ev);
+}
+
+// Algebra: a sum with letters made up on the spot, the first right answer gets the most, then the others have 20 more seconds
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const nz = m => rnd(2, m) * oneOf([1, -1]);   // -m..m, never -1, 0 or 1
+const nm = n => String(n).replace("-", "−"), term = a => nm(a) + "y", plus = n => (n < 0 ? `− ${-n}` : `+ ${n}`);
+function mathSum(kind) {   // { eq: what you see, ask: what you answer, n: the answer, how: the steps }
+  if (kind === 1) { const a = rnd(3, 9), y = nz(9), b = nz(15); return { eq: `${a}y ${plus(b)} = ${nm(a * y + b)}`, ask: "Hoeveel is y?", n: y, how: `${a}y = ${nm(a * y)}, dus y = ${nm(y)}` }; }
+  if (kind === 2) {
+    let a, b; do { a = nz(7); b = nz(7); } while (Math.abs(a + b) < 2);
+    const y = nz(9), k = rnd(3, 8);
+    return { eq: `${term(a)} ${b < 0 ? "−" : "+"} ${Math.abs(b)}y = ${nm((a + b) * y)}`, ask: `Hoeveel is ${k}y?`, n: k * y, how: `${term(a + b)} = ${nm((a + b) * y)}, dus y = ${nm(y)} en ${k}y = ${nm(k * y)}` };
+  }
+  const x = rnd(5, 12), y = rnd(2, x - 1);
+  return { eq: `x + y = ${x + y} en x − y = ${x - y}`, ask: "Hoeveel is x × y?", n: x * y, how: `x = ${x} en y = ${y}, dus x × y = ${x * y}` };
+}
+// Rekenrace: easy sums, everyone the same ones in the same order
+function quickSum(kind) {
+  if (kind === 0) { const a = rnd(20, 60), b = rnd(3, 19); return { eq: `${a} − ${b}`, n: a - b }; }
+  if (kind === 1) { const b = rnd(2, 9), q = rnd(2, 10); return { eq: `${b * q} : ${b}`, n: q }; }
+  const a = rnd(10, 50), b = rnd(5, 39); return { eq: `${a} + ${b}`, n: a + b };
+}
+async function raceRound() {   // everyone at their own pace; the first with all sums right takes the points
+  const run = quizRun, cat = "🧮 Rekenrace", secs = 90, pts = 300 * x2, sums = shuffle([0, 0, 1, 1, 2]).map(quickSum), N = sums.length;
+  const id = `${run}-${++qSeq}`, field = online(), got = new Map(), wrong = new Map(), free = new Map(), at = m => got.get(m) || 0;
+  const screen = (m, lock) => ({ k: "q", q: `${id}r${at(m)}-${wrong.get(m) || 0}`, cat, text: `${sums[at(m)].eq}\nSom ${at(m) + 1} van ${N}`, fast: true, lock });
+  show("quiz");
+  body(`${top(cat, `${N} sommen`)}<div class="timer"><i style="animation-duration:${secs}s"></i></div><div class="qq">Wie heeft als eerste alle ${N} sommen goed?</div><div class="hint">Kijk op je telefoon en reken zo snel als je kan!</div><div class="answered"></div>`);
+  const row = () => (inBody(".answered").innerHTML = field.map(p => `<div class="p ${at(p.id) ? "yes" : "no"}">${av(p)}<span>${esc(p.name)}</span><span class="tries">${at(p.id)} van ${N}</span></div>`).join(""));
+  row(); beep(700, 0.12, "triangle", 0.15);
+  toPhones(screen(""));
+  const first = await new Promise(res => {
+    const timer = setTimeout(res, secs * 1000);
+    onAnswer = m => {
+      const p = sender(field, m.id);
+      if (!p || at(p.id) >= N || m.q !== screen(p.id).q || typeof m.a !== "number" || now() < (free.get(p.id) || 0)) return;
+      const good = m.a === sums[at(p.id)].n;
+      if (good) { got.set(p.id, at(p.id) + 1); beep(1000, 0.05, "triangle", 0.1); } else { wrong.set(p.id, (wrong.get(p.id) || 0) + 1); free.set(p.id, now() + 2.5); }
+      row();
+      if (at(p.id) === N) { clearTimeout(timer); return res(p); }
+      toPhone(p.id, { t: "screen", s: screen(p.id, good ? 0 : 3) });
+    };
+  });
+  if (run !== quizRun) return;
+  closeQ();
+  const rest = p => 20 * x2 * at(p.id);   // not first: 20 per right sum
+  for (const p of field) addPts(p.id, p === first ? pts : rest(p));
+  for (const p of field) toPhone(p.id, p === first ? { t: "result", ok: true, title: `Alles goed, als eerste! +${pts}`, text: `Totaal: ${total(p)}` } : { t: "result", ok: at(p.id) ? undefined : false, title: `${first ? `${first.name} was eerst` : "Tijd is om!"} +${rest(p)}`, text: `Jij had er ${at(p.id)} van de ${N}` });
+  body(`${top(cat, `${N} sommen`)}<div class="solved${first ? "" : " none"}">${first ? `${av(first)}<span>${esc(first.name)} heeft alles goed!</span><span class="pts">+${pts}</span>` : "<span>Niemand had alles op tijd goed</span>"}</div>
+    <div class="how">${field.length > 1 || !first ? `${first ? "De rest" : "Iedereen"} krijgt ${20 * x2} punten per goede som<br>` : ""}${esc(sums.map(s => `${s.eq} = ${s.n}`).join("  ·  "))}</div>`);
+  ding();
+  await sleep(7000);
+}
+async function mathRound(n) {
+  const kinds = shuffle([1, 2, 3]).slice(0, n);   // never the same kind twice
+  const run = quizRun, cat = "📐 Algebra", secs = 90, MORE = 20;
+  for (let i = 0; i < n && run === quizRun; i++) {
+    const s = mathSum(kinds[i]), id = `${run}-${++qSeq}`, field = online(), wrong = new Map(), done = new Set(), free = new Map(), won = [];   // free: from when this phone may try again; won: who got it right, in order
+    let open = true;
+    const gain = p => x2 * (RANK_PTS[won.indexOf(p)] ?? 20);
+    const screen = k => ({ k: "q", q: `${id}r${k}`, cat, text: `${s.eq}\n${s.ask}`, sign: true });
+    show("quiz");
+    body(`${top(cat, `Som ${i + 1} / ${n}`)}<div class="timer"><i style="animation-duration:${secs}s"></i></div>
+      <div class="eq" style="--n:${s.eq.length}">${esc(s.eq)}</div><div class="qq">${esc(s.ask)}</div><div class="answered"></div>`);
+    const row = () => (inBody(".answered").innerHTML = field.map(p => `<div class="p ${wrong.has(p.id) || won.includes(p) ? "yes" : "no"}">${av(p)}<span>${esc(p.name)}</span><span class="tries">${won.includes(p) ? `goed! +${gain(p)}` : wrong.has(p.id) ? `${wrong.get(p.id)}× fout` : "rekent"}</span></div>`).join(""));
+    row(); beep(700, 0.12, "triangle", 0.15);
+    toPhones(screen(0));
+    await new Promise(res => {
+      const t0 = now(); let timer = setTimeout(res, secs * 1000);
+      onAnswer = m => {
+        const key = m.id + m.q;   // a phone that reconnects sends its last answer again
+        if (!String(m.q).startsWith(id + "r") || typeof m.a !== "number" || done.has(key) || now() < (free.get(m.id) || 0)) return;
+        const p = sender(field, m.id);
+        if (!p || won.includes(p)) return;
+        done.add(key);
+        if (m.a === s.n) {
+          won.push(p); row(); ding();
+          toPhone(p.id, { t: "result", ok: true, title: `Goed${won.length === 1 ? ", als eerste" : ""}! +${gain(p)}`, text: "Even wachten op de rest" });
+          if (field.every(f => won.includes(f) || !online().some(o => o.id === f.id))) { clearTimeout(timer); return res(); }
+          if (won.length === 1) {   // the others can still get it, for less
+            const left = Math.min(MORE, secs - (now() - t0));
+            clearTimeout(timer); timer = setTimeout(res, left * 1000);
+            inBody(".timer").innerHTML = `<i style="animation-duration:${left}s"></i>`;
+            inBody(".qq").textContent = `${s.ask} ${p.name} heeft het al! Nog ${Math.round(left)} seconden voor de rest`;
+          }
+          return;
+        }
+        const k = (wrong.get(p.id) || 0) + 1;
+        wrong.set(p.id, k); free.set(p.id, now() + 2.5); row(); beep(180, 0.2, "sawtooth", 0.1);
+        toPhone(p.id, { t: "result", ok: false, title: `Niet ${nm(m.a)}`, text: "Over 3 seconden mag je opnieuw" });
+        setTimeout(() => { if (run === quizRun && open) toPhone(p.id, { t: "screen", s: screen(k) }); }, 3000);
+      };
+    });
+    open = false;
+    if (run !== quizRun) return;
+    closeQ();
+    const first = won[0];
+    for (const p of won) addPts(p.id, gain(p));
+    for (const p of field) toPhone(p.id, won.includes(p) ? { t: "result", ok: true, title: `Goed${p === first ? ", als eerste" : ""}! +${gain(p)}`, text: `Totaal: ${total(p)}` } : { t: "result", ok: false, title: "Tijd is om!", text: s.how });
+    body(`${top(cat, `Som ${i + 1} / ${n}`)}<div class="eq" style="--n:${s.eq.length}">${esc(s.eq)}</div>
+      <div class="solved${first ? "" : " none"}">${first ? `${av(first)}<span>${esc(first.name)} heeft het goed!</span><span class="pts">+${gain(first)}</span>` : "<span>Niemand had hem op tijd</span>"}</div>
+      <div class="how">${won.length > 1 ? `${won.slice(1).map((p, k) => `${k + 2}. ${esc(p.name)} +${gain(p)}`).join(" · ")}<br>` : ""}${esc(s.how)}</div>`);
+    ding();
+    await sleep(7000);
+  }
+}
+
+// ---------- six more phone games ----------
+let decks = {};
+const take = (name, all) => { if (!decks[name]?.length) decks[name] = stack(all); return seenItem(decks[name].pop()); };
+const to5 = x => 5 * Math.round(x / 5);
+
+// Op de schaal: everyone writes a hint for a secret spot between two words, the others look for that spot
+const scalePts = d => Math.max(0, to5(100 - 4 * d));   // spot on = 100, 10 off = 60, 25 off = 0
+const rail = (l, r, marks) => `<div class="scale"><div class="rail">${marks}</div><div class="ends"><b>${esc(l)}</b><b>${esc(r)}</b></div></div>`;
+async function scaleRound() {
+  const run = quizRun, cat = "📏 Op de schaal", field = shuffle([...online()]), jobs = new Map();
+  for (const p of field) { const [l, r] = take("scale", SCALES).split("|"); jobs.set(p.id, { l, r, at: 5 * rnd(1, 19) }); }
+  show("quiz");
+  body(`${top(cat, "Schrijven")}<div class="timer"></div><div class="qq">Op je telefoon staat een schaal met een geheime plek.</div><div class="hint">Typ iets dat precies op die plek past. Cijfers mogen niet!</div><div class="answered"></div>`);
+  const wrote = await collect(p => (jobs.has(p.id) ? { k: "q", cat: "✍️ Niet verklappen!", text: "Typ iets dat precies bij het streepje past", free: true, scale: jobs.get(p.id) } : { k: "watch", icon: "eye", title: "Straks raad je mee" }), 60,
+    a => asText(typeof a === "string" ? a.replace(/[\d%]+/g, "") : a));
+  if (run !== quizRun) return;
+  const all = field.filter(p => wrote.has(p.id)), list = all.slice(0, times(all.length));   // double points: one hint, by lot
+  if (!list.length) { say("Niemand schreef iets…"); await sleep(3000); return; }
+  for (let i = 0; i < list.length && run === quizRun; i++) {
+    const w = list[i], { l, r, at } = jobs.get(w.id), hint = wrote.get(w.id), head = `${top(cat, `Hint ${i + 1} / ${list.length}`)}`;
+    body(`${head}<div class="timer"></div><div class="hint">${esc(w.name)} zegt:</div><div class="said"></div>${rail(l, r, "")}<div class="answered"></div>`);
+    inBody(".said").textContent = `“${hint}”`;
+    const g = await collect(p => (p.id === w.id ? { k: "watch", icon: "eye", title: "Jouw hint!", text: "Niks verklappen…" } : { k: "slide", cat, text: `“${hint}”`, l, r }), 30,
+      a => (Number.isFinite(a) && a >= 0 && a <= 100 ? Math.round(a) : null));
+    if (run !== quizRun) return;
+    const pts = new Map([...g].map(([id, a]) => [id, x2 * scalePts(Math.abs(a - at))]));
+    const own = g.size ? to5([...pts.values()].reduce((a, b) => a + b, 0) / g.size) : 0;   // the writer gets what the others got on average
+    for (const [id, n] of pts) { addPts(id, n); toPhone(id, { t: "result", ok: n > 0, title: n ? `+${n} punten` : "Te ver weg!", text: `Jij zat er ${Math.abs(g.get(id) - at)} streepjes naast` }); }
+    addPts(w.id, own);
+    toPhone(w.id, { t: "result", ok: own > 0, title: own ? `+${own} punten` : "Niemand zat in de buurt", text: "Jij krijgt wat de anderen gemiddeld kregen" });
+    const near = [...g].sort((a, b) => a[1] - b[1]).map(([id, a], k) => { const p = players.find(o => o.id === id); return p ? `<span class="pin" style="left:${a}%;top:${(k % 3) * 34}%">${av(p)}</span>` : ""; }).join("");
+    body(`${head}<div class="hint">${esc(w.name)} zei:</div><div class="said"></div>${rail(l, r, `<i class="goal" style="left:${at}%"></i>${near}`)}
+      <div class="turns small">${[w, ...players.filter(p => g.has(p.id))].map(p => `<div class="p now">${av(p)}<span>${esc(p.name)}</span><span class="pts">+${p.id === w.id ? own : pts.get(p.id)}</span></div>`).join("")}</div>`);
+    inBody(".said").textContent = `“${hint}”`;
+    ding();
+    await sleep(7000);
+  }
+}
+
+// Neurie-ronde: one player hums, the others pick the title; the music of the game is silent meanwhile
+async function humRound() {
+  const run = quizRun, cat = "🎵 Neurie-ronde", field = shuffle([...online()]), two = new Map(field.map(p => [p.id, [take("hum", SONGS), take("hum", SONGS)]])), secs = 30;
+  show("quiz");
+  body(`${top(cat, "Kiezen")}<div class="timer"></div><div class="qq">Kies op je telefoon het liedje dat je straks neuriet.</div><div class="hint">Laat niemand meekijken!</div><div class="answered"></div>`);
+  const chose = await collect(p => (two.has(p.id) ? { k: "q", cat, text: "Welk liedje ga jij neuriën?", opts: two.get(p.id) } : { k: "watch", icon: "eye", title: "Straks raad je mee" }), 20, pick(2));
+  if (run !== quizRun) return;
+  const list = field.slice(0, times(field.length));
+  for (let i = 0; i < list.length && run === quizRun; i++) {
+    const h = list[i], song = two.get(h.id)[chose.get(h.id) ?? 0], opts = shuffle([song, ...shuffle(SONGS.filter(s => s !== song)).slice(0, 5)]), when = new Map();
+    if (!online().some(p => p.id === h.id)) continue;
+    body(`${top(cat, `Liedje ${i + 1} / ${list.length}`)}<div class="timer"></div><div class="qq">${av(h)} ${esc(h.name)} neuriet!</div><div class="hint">Welk liedje is het? Kies snel op je telefoon.</div>${tiles(opts)}<div class="answered"></div>`);
+    hush(true);
+    const t0 = now(), votes = await collect(p => (p.id === h.id ? { k: "watch", icon: "music", title: song, text: "Neurie dit liedje! Geen woorden, geen gebaren." } : { k: "q", cat, text: `Wat neuriet ${h.name}?`, opts }), secs,
+      (a, p) => { const v = pick(6)(a); if (v != null) when.set(p.id, now() - t0); return v; });
+    hush(false);
+    if (run !== quizRun) return;
+    const good = opts.indexOf(song), right = [...votes].filter(([, v]) => v === good);
+    for (const [id, v] of votes) {
+      const g = v === good ? x2 * (60 + to5(40 * Math.max(0, 1 - when.get(id) / secs))) : 0;
+      addPts(id, g); toPhone(id, { t: "result", ok: g > 0, title: g ? `Goed! +${g}` : "Helaas…", text: `Het was: ${song}` });
+    }
+    const own = right.length * 25 * x2;
+    addPts(h.id, own); toPhone(h.id, { t: "result", ok: own > 0, title: own ? `+${own} punten` : "Niemand herkende het…", text: `${right.length} ${right.length === 1 ? "speler had" : "spelers hadden"} het goed` });
+    revealTiles(votes, k => k === good);
+    say(right.length ? `${h.name} krijgt ${own} punten!` : "Dat was… bijzonder", 5000);
+    ding();
+    await sleep(5000);
+  }
+}
+
+// Schatkist van de Kerstman: presents pile up; stay for more or sneak away, the second danger of the same kind takes everything
+const DANGER = { coal: "Kolen", grinch: "De Grinch", freeze: "Sneeuwstorm", deer: "Losgebroken rendier" }, LOOT_MAX = 8;
+const lootDeck = () => shuffle([...[15, 20, 20, 25, 25, 30, 30, 40, 40, 50, 60, 75].map(v => ({ v })), ...Object.keys(DANGER).flatMap(d => [{ d }, { d }, { d }])]);
+async function lootRound(n) {
+  const run = quizRun, cat = "💰 Schatkist van de Kerstman";
+  show("quiz");
+  for (let i = 0; i < n && run === quizRun; i++) {
+    const field = [...online()], inside = new Set(field.map(p => p.id)), bag = new Map(field.map(p => [p.id, 0])), out = new Map(), seenD = new Set(), cards = [], deck = lootDeck();
+    const draw = hint => {
+      body(`${top(cat, `Schatkist ${i + 1} / ${n}`)}<div class="timer"></div><div class="loot">${cards.map((c, k) => `<div class="gift${k === cards.length - 1 ? " fresh" : ""}${c.d ? " bad" : ""}"><i>${knit(MOTIF[c.d || "gift"])}</i><b>${c.d ? DANGER[c.d] : `+${c.v * x2}`}</b></div>`).join("")}</div><div class="hint"></div>
+        <div class="turns small">${field.map(p => `<div class="p${inside.has(p.id) ? " now" : ""}">${av(p)}<span>${esc(p.name)}</span><span class="pts">${inside.has(p.id) ? bag.get(p.id) * x2 : out.get(p.id) ? `binnen: ${out.get(p.id)}` : "niks"}</span></div>`).join("")}</div>`);
+      inBody(".hint").textContent = hint;
+    };
+    const leave = id => { const g = bag.get(id) * x2; inside.delete(id); out.set(id, g); addPts(id, g); toPhone(id, { t: "result", ok: g > 0 || undefined, title: g ? `Weggeslopen! +${g}` : "Weggeslopen met niks", text: "Kijk op tv of de rest het redt" }); };
+    while (inside.size && run === quizRun) {
+      const card = cards.length ? deck.pop() : deck.splice(deck.findLastIndex(c => c.v), 1)[0];   // the first card is always a present
+      cards.push(card);
+      if (card.v) { for (const id of inside) bag.set(id, bag.get(id) + card.v); ding(); }
+      else if (seenD.has(card.d)) {
+        for (const id of inside) toPhone(id, { t: "result", ok: false, title: "Alles kwijt!", text: `Weer: ${DANGER[card.d]}. Je was te lang binnen` });
+        const lost = inside.size; inside.clear(); draw(`Weer: ${DANGER[card.d]}! Wie nog binnen was, is de buit van deze schatkist kwijt.`); thud();
+        say(lost === field.length ? "Iedereen te hebberig!" : "Hebberig, hebberig…"); break;
+      } else { seenD.add(card.d); thud(); }
+      const warn = seenD.size ? `Gevaar gezien: ${[...seenD].map(d => DANGER[d]).join(", ")}. Komt er één nog een keer, dan ben je alles kwijt!` : "Nog geen gevaar gezien…";
+      draw(warn);
+      if (cards.length === LOOT_MAX) { for (const id of [...inside]) leave(id); draw("De schatkist is leeg! Wie nog binnen was, neemt alles mee."); break; }
+      await sleep(1200);
+      if (run !== quizRun) return;
+      const c = await collect(p => (inside.has(p.id) ? { k: "q", cat, text: `Jouw buit: ${bag.get(p.id) * x2} punten.\n${warn}`, opts: ["Blijven", "Wegsluipen"] } : { k: "watch", icon: "gift", title: out.has(p.id) ? `Jouw buit: ${out.get(p.id)}` : "Even wachten", text: "Kijk op tv of de rest het redt" }), 12, pick(2));
+      if (run !== quizRun) return;
+      for (const id of [...inside]) if (c.get(id) !== 0) leave(id);   // no choice = the safe one
+      draw(inside.size ? `${inside.size} ${inside.size === 1 ? "blijft" : "blijven"} binnen…` : "Iedereen is weg met de buit!");
+      await sleep(1500);
+    }
+    if (run !== quizRun) return;
+    await sleep(4500);
+  }
+}
+
+// Woordrace: everyone the same word of 5 letters, 5 tries; g = right place, b = somewhere else
+function wordMarks(guess, word) {
+  const left = [...word], m = [...guess].map((c, i) => (c === word[i] ? ((left[i] = ""), "g") : "."));
+  return m.map((x, i) => { const k = x === "g" ? -1 : left.indexOf(guess[i]); if (k < 0) return x; left[k] = ""; return "b"; }).join("");
+}
+async function wordRound(n) {
+  const run = quizRun, cat = "🔤 Woordrace", secs = 90, TRIES = 5;
+  for (let i = 0; i < n && run === quizRun; i++) {
+    const word = take("word", WORDS5).toUpperCase(), id = `${run}-${++qSeq}`, field = online(), rows = new Map(), won = [], of = m => rows.get(m) || [], done = p => won.includes(p) || of(p.id).length >= TRIES;
+    const gain = p => x2 * (RANK_PTS[won.indexOf(p)] ?? 20);
+    const screen = m => ({ k: "q", q: `${id}r${of(m).length}`, cat, text: "Raad het woord van 5 letters", free: true, fast: true, word: { first: word[0], rows: of(m) } });
+    show("quiz");
+    body(`${top(cat, `Woord ${i + 1} / ${n}`)}<div class="timer"><i style="animation-duration:${secs}s"></i></div><div class="wordrow">${[...word].map((c, k) => `<i>${k ? "" : c}</i>`).join("")}</div><div class="hint">Groen = goede plek. Geel = zit erin, maar op een andere plek.</div><div class="answered"></div>`);
+    const row = () => (inBody(".answered").innerHTML = field.map(p => `<div class="p ${of(p.id).length ? "yes" : "no"}">${av(p)}<span>${esc(p.name)}</span><div class="mini">${of(p.id).map(([, m]) => `<div>${[...m].map(c => `<i class="${c === "." ? "" : c}"></i>`).join("")}</div>`).join("")}</div>${won.includes(p) ? `<span class="tries">+${gain(p)}</span>` : ""}</div>`).join(""));
+    row(); beep(700, 0.12, "triangle", 0.15);
+    toPhones(screen(""));
+    await new Promise(res => {
+      const timer = setTimeout(res, secs * 1000);
+      onAnswer = m => {
+        const p = sender(field, m.id);
+        if (!p || done(p) || m.q !== screen(p.id).q || typeof m.a !== "string" || !/^[A-Z]{5}$/.test(m.a)) return;
+        rows.set(p.id, [...of(p.id), [m.a, wordMarks(m.a, word)]]);
+        if (m.a === word) { won.push(p); ding(); toPhone(p.id, { t: "result", ok: true, title: `Geraden! +${gain(p)}`, text: "Niks verklappen, de rest is nog bezig" }); }
+        else if (done(p)) { beep(180, 0.2, "sawtooth", 0.1); toPhone(p.id, { t: "result", ok: false, title: "Je beurten zijn op", text: "Het woord komt zo op tv" }); }
+        else { beep(1000, 0.05, "triangle", 0.1); toPhone(p.id, { t: "screen", s: screen(p.id) }); }
+        row();
+        if (field.every(f => done(f) || !online().some(o => o.id === f.id))) { clearTimeout(timer); res(); }
+      };
+    });
+    if (run !== quizRun) return;
+    closeQ();
+    for (const p of won) addPts(p.id, gain(p));
+    for (const p of field) toPhone(p.id, won.includes(p) ? { t: "result", ok: true, title: `+${gain(p)} punten`, text: `Totaal: ${total(p)}` } : { t: "result", ok: false, title: "Helaas…", text: `Het woord was ${word.toLowerCase()}` });
+    inBody(".wordrow").innerHTML = [...word].map(c => `<i class="g">${c}</i>`).join("");
+    inBody(".timer").innerHTML = "";
+    inBody(".hint").textContent = won.length ? `${won[0].name} had het als eerste!` : "Niemand had het woord";
+    ding();
+    await sleep(6000);
+  }
+}
+
+// Op volgorde: tap five events from old to new
+async function orderRound(n) {
+  const run = quizRun, cat = "📅 Op volgorde";
+  for (let i = 0; i < n && run === quizRun; i++) {
+    const ev = [];
+    if (!(decks.order?.length >= 25)) decks.order = stack(EVENTS);
+    for (let k = decks.order.length; k-- && ev.length < 5;) if (ev.every(e => Math.abs(e.y - decks.order[k].y) >= 4)) ev.push(seenItem(decks.order.splice(k, 1)[0]));   // never too close together
+    shuffle(ev);
+    const sorted = [...ev].sort((a, b) => a.y - b.y), opts = ev.map(e => e.q);
+    show("quiz");
+    body(`${top(cat, `Rijtje ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq">Wat gebeurde het eerst?</div><div class="hint">Tik op je telefoon alle 5 aan, van oud naar nieuw.</div>${tiles(opts)}<div class="answered"></div>`);
+    const ans = await collect(() => ({ k: "pick", cat, text: "Tik van oud naar nieuw", opts, max: 5, order: true }), 45, a => (Array.isArray(a) && a.length && a.length <= 5 && new Set(a).size === a.length && a.every(k => pick(5)(k) != null) ? a : null));
+    if (run !== quizRun) return;
+    const right = a => a.filter((k, j) => ev[k] === sorted[j]).length, gain = new Map([...ans].map(([id, a]) => [id, x2 * (right(a) * 20 + (right(a) === 5 ? 50 : 0))]));
+    for (const [id, g] of gain) { addPts(id, g); toPhone(id, { t: "result", ok: g > 0, title: g ? `+${g} punten` : "Helaas…", text: `${right(ans.get(id))} van de 5 op de goede plek` }); }
+    body(`${top(cat, `Rijtje ${i + 1} / ${n}`)}<div class="years">${sorted.map((e, k) => `<div class="guess" style="animation-delay:${k * 0.5}s"><b class="pts">${e.y}</b><span>${esc(e.q)}</span></div>`).join("")}</div>
+      <div class="turns small">${players.filter(p => gain.has(p.id)).map(p => `<div class="p now">${av(p)}<span>${esc(p.name)}</span><span class="pts">+${gain.get(p.id)}</span></div>`).join("")}</div>`);
+    say([...ans.values()].some(a => right(a) === 5) ? "Alles goed, knap hoor!" : "Dat viel tegen…");
+    ding();
+    await sleep(9000);
+  }
+}
+
+// Glas vol glühwein: the phone is a full glass and measures by itself how much is spilled
+const GLASS_DO = ["Ga staan. Zit je niet? Ga dan zitten!", "Draai één rondje om je as", "Raak met je vrije hand je knie aan", "Geef je glas over aan je andere hand", "Ga op één been staan", "Dans mee met de muziek!", "Geef iemand een high five", "Zwaai naar de tv", "Doe drie stappen opzij", "Tik met je vrije hand op je hoofd", "Zak door je knieën en kom weer omhoog", "Loop op de plaats"];
+async function glassRound(n) {
+  const run = quizRun, cat = "🍷 Glas vol glühwein", todo = shuffle([...GLASS_DO]), HOLD = 4, STEP = 6.5, STEPS = 6;
+  for (let i = 0; i < n && run === quizRun; i++) {
+    show("quiz");
+    body(`${top(cat, `Glas ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq">Houd je telefoon rechtop, als een vol glas.</div><div class="hint">Tik op Klaar. Vraagt je telefoon of hij beweging mag meten? Kies dan “Sta toe”.</div><div class="answered"></div>`);
+    const ready = await collect(() => ({ k: "q", cat, text: "Houd je telefoon rechtop vast, met het scherm naar je toe. Vraagt hij of hij beweging mag meten? Kies “Sta toe”.", opts: ["Klaar, ik houd hem vast"], colors: ["#1c9a58"], motion: true }), 30, a => (a === 0 || a === -1 ? a : null));
+    if (run !== quizRun) return;
+    const field = online().filter(p => ready.get(p.id) === 0), no = online().filter(p => ready.get(p.id) === -1), id = `${run}-${++qSeq}`;
+    if (!field.length) { say("Geen enkele telefoon kan beweging meten…", 5000); await sleep(4000); return; }
+    const level = new Map(field.map(p => [p.id, 100])), heard = new Map(), empty = [], t0 = now();   // empty = who ran dry, in order
+    body(`${top(cat, `Glas ${i + 1} / ${n}`)}<div class="timer"><i style="animation-duration:${HOLD + STEP * STEPS}s"></i></div><div class="qq">Houd stil…</div><div class="glasses">${field.map(p => `<div class="p" data-id="${esc(p.id)}"><div class="glass"><i></i></div>${av(p)}<span>${esc(p.name)}</span></div>`).join("")}</div>`);
+    const fill = () => $("quizBody").querySelectorAll(".glasses .p").forEach(el => { const v = level.get(el.dataset.id); el.querySelector(".glass i").style.height = `${v}%`; el.classList.toggle("dry", !v); });
+    fill();
+    for (const p of online()) toPhone(p.id, { t: "screen", s: field.includes(p) ? { k: "glass", q: id, cat, hold: HOLD } : { k: "watch", icon: "eye", title: "Kijk naar de tv", text: "Jouw telefoon kan geen beweging meten" } });
+    onAnswer = m => {
+      if (m.q !== id || !level.has(m.id) || !(m.a >= 0 && m.a <= 100)) return;
+      heard.set(m.id, now());
+      const v = Math.min(level.get(m.id), Math.round(m.a));   // a reloaded page can't fill the glass again
+      if (!v && level.get(m.id)) { empty.push(m.id); beep(180, 0.4, "sawtooth", 0.12); say(`${field.find(p => p.id === m.id).name} heeft alles gemorst!`); }
+      level.set(m.id, v); fill();
+    };
+    for (let k = -1; k < STEPS && run === quizRun && empty.length < field.length; k++) {
+      if (k >= 0) { if (!todo.length) todo.push(...shuffle([...GLASS_DO])); inBody(".qq").textContent = todo.pop(); beep(880, 0.15, "square", 0.15); }
+      for (const end = now() + (k < 0 ? HOLD : STEP); now() < end && run === quizRun && empty.length < field.length;) await sleep(200);
+    }
+    if (run !== quizRun) return;
+    closeQ();
+    for (const p of field) if (level.get(p.id) && now() - (heard.get(p.id) || t0) > 6) { level.set(p.id, 0); empty.unshift(p.id); }   // phone gone or locked: not a winner by silence
+    const val = p => level.get(p.id) || empty.indexOf(p.id) - 100, ranked = [...field].sort((a, b) => val(b) - val(a)), gain = new Map();   // most left, then who lasted longest
+    ranked.forEach(p => { const k = ranked.findIndex(o => val(o) === val(p)); gain.set(p.id, x2 * (RANK_PTS[k] ?? 20)); });
+    const avg = to5([...gain.values()].reduce((a, b) => a + b, 0) / field.length);
+    for (const p of no) gain.set(p.id, avg);   // no sensor: the average, so nobody loses the prize because of their phone
+    for (const [pid, g] of gain) { addPts(pid, g); toPhone(pid, { t: "result", ok: ranked[0].id === pid || undefined, title: `+${g} punten`, text: level.has(pid) ? `Je glas is nog ${level.get(pid)}% vol` : "Jouw telefoon meet geen beweging: je krijgt het gemiddelde" }); }
+    fill();
+    inBody(".timer").innerHTML = ""; inBody(".qq").textContent = level.get(ranked[0].id) ? `${ranked[0].name} heeft het minst gemorst!` : `${ranked[0].name} hield het het langst vol!`;
+    $("quizBody").querySelectorAll(".glasses .p").forEach(el => el.insertAdjacentHTML("beforeend", `<span class="pts">+${gain.get(el.dataset.id)}</span>`));
+    ding();
+    await sleep(7000);
+  }
+}
+
+// Snelste vinger: phones show one big button; tap when the TV turns green
+const REACT_PTS = [150, 100, 70, 50, 30, 20];
+async function reaction(n, only) {   // only: a set of player ids (tie-break), otherwise everyone plays
+  const run = quizRun, cat = "⚡ Snelste vinger";
+  for (let r = 0; r < n && run === quizRun; r++) {
+    const id = `${run}-${++qSeq}`, field = online().filter(p => !only || only.has(p.id)), early = new Set(), times = new Map();
+    show("quiz"); yarn("react");
+    body(`${top(cat, `Poging ${r + 1} / ${n}`)}<div class="react">Wacht…</div><div class="guesses"></div>`);
+    const wait = { k: "q", q: id + "w", cat, text: "Tik pas als het groen wordt!", opts: ["✋ Niet tikken… wacht op groen"], colors: ["#d81e36"] };
+    if (only) { closeQ(); for (const p of field) toPhone(p.id, { t: "screen", s: wait }); } else toPhones(wait);
+    onAnswer = m => {
+      if (m.q !== id + "w" || early.has(m.id) || !field.some(p => p.id === m.id)) return;
+      early.add(m.id);
+      toPhone(m.id, { t: "result", ok: false, title: "Te vroeg! 🙈", text: "Deze poging telt niet" });
+      beep(180, 0.25, "sawtooth", 0.15);
+    };
+    await sleep(2500 + Math.random() * 4500);
+    if (run !== quizRun) return;
+    const t0 = performance.now();
+    inBody(".react").textContent = "NU!"; inBody(".react").classList.add("go");
+    beep(1200, 0.15, "square", 0.2);
+    for (const p of field) if (!early.has(p.id)) toPhone(p.id, { t: "screen", s: { k: "q", q: id + "g", cat, text: "NU!", opts: ["TIK! 👆"], colors: ["#1c9a58"] } });
+    await new Promise(done => {
+      const timer = setTimeout(done, 4000);
+      onAnswer = m => {
+        if (m.q !== id + "g" || early.has(m.id) || times.has(m.id) || !field.some(p => p.id === m.id)) return;
+        times.set(m.id, Math.round(performance.now() - t0));
+        if (field.every(p => early.has(p.id) || times.has(p.id))) { clearTimeout(timer); done(); }
+      };
+    });
+    if (run !== quizRun) return;
+    closeQ();
+    const ranked = [...times].sort((a, b) => a[1] - b[1]), place = ms => ranked.findIndex(x => x[1] === ms);   // same time = same place
+    ranked.forEach(([pid, ms]) => {
+      const k = place(ms);
+      addPts(pid, x2 * REACT_PTS[k]);
+      toPhone(pid, { t: "result", ok: k === 0 || undefined, title: `${k + 1}e! +${x2 * REACT_PTS[k]}`, text: `${ms} ms` });
+    });
+    for (const p of field) if (!times.has(p.id)) toPhone(p.id, early.has(p.id) ? { t: "result", ok: false, title: "Te vroeg! 🙈", text: "Deze poging telt niet" } : { t: "result", ok: false, title: "Te laat!", text: "Niet getikt" });
+    inBody(".guesses").innerHTML = [...ranked.map(([pid, ms]) => [field.find(p => p.id === pid), `${ms} ms`, `+${x2 * REACT_PTS[place(ms)]}`]),
+      ...field.filter(p => early.has(p.id)).map(p => [p, "te vroeg", "0"])]
+      .map(([p, d, pts], k) => `<div class="guess" style="animation-delay:${k * 0.2}s">${av(p)}<span>${esc(p.name)}</span><span class="d">${d}</span><span class="pts">${pts}</span></div>`).join("")
+      || `<p class="hint">Niemand heeft getikt</p>`;
+    ding();
+    await sleep(3500);
+  }
+}
+
+// Waar ter wereld?: photo on the TV, every phone drops a pin on a world map; the closer (in km), the more points
+let places = [];
+const km = (a, b) => {   // haversine distance
+  const r = Math.PI / 180, h = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+};
+// 150 within 100 km, then falling off: 400 km = 130, 1100 = 95, 2500 = 55, 5000 = 20, other side of the world = 0
+const geoPts = d => (d <= 100 ? 150 : 5 * Math.round(30 * Math.exp(-d / 2500)));
+async function geoRound(n) {
+  const run = quizRun, cat = "🌍 Waar ter wereld?", secs = 35;
+  for (let i = 0; i < n && run === quizRun; i++) {
+    if (!places.length) places = stack(PLACES);
+    const pl = seenItem(places.pop()), goal = [pl.lat, pl.lon], id = `${run}-${++qSeq}`, field = online(), answers = new Map();
+    show("quiz");
+    body(`${top(cat, `Foto ${i + 1} / ${n}`)}
+      <div class="timer"><i style="animation-duration:${secs}s"></i></div>
+      <img class="geoimg" alt=""><div class="hint">Waar is deze foto gemaakt? Zet een speld op je telefoon!</div><div class="answered"></div>`);
+    inBody(".geoimg").src = pl.img;
+    const row = () => (inBody(".answered").innerHTML = field.map(p => `<div class="p ${answers.has(p.id) ? "yes" : "no"}">${av(p)}<span>${esc(p.name)}</span></div>`).join(""));
+    row(); beep(700, 0.12, "triangle", 0.15);
+    toPhones({ k: "map", q: id, cat, text: "Waar is deze foto gemaakt?" });
+    await new Promise(done => {
+      const timer = setTimeout(done, secs * 1000);
+      onAnswer = m => {
+        const [lat, lon] = Array.isArray(m.a) ? m.a.map(Number) : [];
+        if (m.q !== id || answers.has(m.id) || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || !sender(field, m.id)) return;
+        answers.set(m.id, [lat, lon]); beep(1000, 0.05, "triangle", 0.1); row();
+        if (field.every(p => answers.has(p.id) || !online().some(o => o.id === p.id))) { clearTimeout(timer); done(); }
+      };
+    });
+    if (run !== quizRun) return;
+    closeQ();
+
+    const ranked = [...answers].map(([pid, a]) => [pid, a, Math.round(km(a, goal))]).sort((x, y) => x[2] - y[2]);
+    let rank = 0;
+    ranked.forEach(([pid, , d], k) => {
+      if (k && d !== ranked[k - 1][2]) rank = k;
+      const pts = x2 * geoPts(d);
+      addPts(pid, pts); ranked[k].push(pts);
+      toPhone(pid, { t: "result", ok: d <= 1500 ? true : pts ? undefined : false, title: pts ? `+${pts} punten` : "Veel te ver weg!", text: `${ranked.length > 1 ? `${rank + 1}e plek · ` : ""}${fmt(d)} km ernaast · Het was ${pl.p}` });
+    });
+    for (const p of field) if (!answers.has(p.id)) toPhone(p.id, { t: "result", ok: false, title: "Te laat!", text: `Het was ${pl.p}` });
+
+    // reveal: map with the real spot, everyone's pin and a line to it
+    body(`${top(cat, `Foto ${i + 1} / ${n}`)}<div class="qq"></div><div class="geomap"></div><div class="guesses two"></div>`);
+    inBody(".qq").textContent = pl.p;
+    const map = L.map(inBody(".geomap"), { zoomControl: false, worldCopyJump: true });
+    map.attributionControl.setPrefix(false);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri" }).addTo(map);
+    L.marker(goal, { icon: L.divIcon({ className: "goal", html: icon("target"), iconSize: [40, 40], iconAnchor: [20, 20] }) }).addTo(map);
+    const pts = [goal];
+    for (const [pid, a] of ranked) {
+      const p = field.find(f => f.id === pid), lon = a[1] + 360 * Math.round((goal[1] - a[1]) / 360);   // draw the short way round
+      pts.push([a[0], lon]);
+      L.polyline([goal, [a[0], lon]], { color: p.color, weight: 3, dashArray: "6 8" }).addTo(map);
+      L.marker([a[0], lon], { icon: L.divIcon({ className: "", html: av(p), iconSize: [40, 40], iconAnchor: [20, 20] }) }).addTo(map);
+    }
+    map.fitBounds(pts, { padding: [60, Math.min(60, H * 0.06)], maxZoom: 6 });
+    inBody(".guesses").innerHTML = ranked.map(([pid, , d, g], k) => {
+      const p = field.find(f => f.id === pid);
+      return `<div class="guess" style="animation-delay:${0.4 + k * 0.25}s">${av(p)}<span>${esc(p.name)}</span><span class="d">${fmt(d)} km</span><span class="pts">+${g}</span></div>`;
+    }).join("") || `<p class="hint">Niemand heeft een speld gezet</p>`;
+    ding();
+    await sleep(9000);
+    map.remove();
+  }
+}
+
+// ---------- shared by the phone games below ----------
+// Show every phone its own screen and wait until everyone who got a question ("q") answered, or time is up.
+// check(a, p) cleans an answer, or returns null to ignore it.
+async function collect(screen, secs, check) {
+  const run = quizRun, id = `${run}-${++qSeq}`, answers = new Map(), field = [];
+  for (const p of online()) {
+    const s = screen(p);
+    toPhone(p.id, { t: "screen", s: { ...s, q: id, secs } });
+    if (s.k !== "watch") field.push(p);
+  }
+  const row = () => { const el = inBody(".answered"); if (el) el.innerHTML = field.map(p => `<div class="p ${answers.has(p.id) ? "yes" : "no"}">${av(p)}<span>${esc(p.name)}</span></div>`).join(""); };
+  row();
+  const bar = inBody(".timer"); if (bar) bar.innerHTML = `<i style="animation-duration:${secs}s"></i>`;
+  beep(880, 0.15, "triangle", 0.18);
+  if (field.length) await new Promise(done => {
+    const timer = setTimeout(done, secs * 1000);
+    onAnswer = m => {
+      const p = field.find(f => f.id === m.id);
+      if (m.q !== id || !p || answers.has(p.id)) return;
+      const a = check(m.a, p);
+      if (a == null) return;
+      answers.set(p.id, a); beep(1000, 0.05, "triangle", 0.1); row();
+      if (field.every(f => answers.has(f.id) || !online().some(o => o.id === f.id))) { clearTimeout(timer); done(); }
+    };
+  });
+  if (bar) bar.innerHTML = "";
+  if (run === quizRun) closeQ();
+  return answers;
+}
+const pick = n => a => (Number.isInteger(a) && a >= 0 && a < n ? a : null);   // a valid option number
+const tiles = opts => `<div class="tiles">${opts.map((o, k) => `<div class="tile" style="background:${OPT[k][1]}"><b>${OPT[k][0]}</b><span>${esc(o)}</span><span class="who"></span></div>`).join("")}</div>`;
+function revealTiles(ans, good) {   // light up the good tile(s), everyone's face on the tile they chose
+  $("quizBody").querySelectorAll(".tile").forEach((el, k) => {
+    el.classList.add(good(k) ? "ok" : "dim");
+    el.querySelector(".who").innerHTML = players.filter(p => ans.get(p.id) === k).map(av).join("");
+  });
+}
+const top = (cat, sub) => `<div class="qtop"><span>${motif(cat.split(" ")[0])}${plain(cat)}${badge()}</span><span>${sub}</span></div>`;
+
+// Kudde-denken: no right answer; the biggest group scores
+let herdDeck = [];
+async function herdRound(n) {
+  const run = quizRun, cat = "🐑 Kudde-denken";
+  for (let i = 0; i < n && run === quizRun; i++) {
+    if (!herdDeck.length) herdDeck = stack(HERD);
+    const h = seenItem(herdDeck.pop()), opts = h.who ? online().slice(0, OPT.length).map(p => p.name) : h.a;
+    show("quiz");
+    body(`${top(cat, `Vraag ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq"></div><div class="hint">Kies wat de meeste anderen kiezen!</div>${tiles(opts)}<div class="answered"></div>`);
+    inBody(".qq").textContent = h.q;
+    const ans = await collect(() => ({ k: "q", cat, text: h.q, opts }), 20, pick(opts.length));
+    if (run !== quizRun) return;
+    const size = opts.map((_, k) => [...ans.values()].filter(a => a === k).length), most = Math.max(...size);
+    const tied = size.filter(s => s === most).length > 1, ptsFor = k => (size[k] === most && most > 1 ? (tied ? 50 : 100) * x2 : 0);
+    for (const [id, a] of ans) {
+      const g = ptsFor(a), alone = size[a] === 1;
+      addPts(id, g);
+      toPhone(id, { t: "result", ok: g ? true : alone ? false : undefined, title: g ? `Met de kudde mee! +${g}` : alone ? "Jij bent het rendier! 🦌" : "Net niet de grootste groep", text: alone ? "Niemand koos hetzelfde als jij" : `${size[a]} mensen kozen hetzelfde` });
+    }
+    revealTiles(ans, k => ptsFor(k) > 0);
+    say(most < 2 ? "Iedereen iets anders?! Wat een familie" : tied ? "Gelijkspel tussen de kuddes!" : `De kudde koos: ${opts[size.indexOf(most)]}!`);
+    ding();
+    await sleep(6000);
+  }
+}
+
+// Leugenaar!: everyone makes up a fake answer, then everyone looks for the real one
+let bluffDeck = [];
+const asText = a => (typeof a === "string" && a.trim() ? a.trim().slice(0, 40) : null);
+const neat = t => t[0].toUpperCase() + t.slice(1).replace(/\.$/, "");   // same look for real and fake, or the capital gives it away
+const norm = s => String(s).trim().toLowerCase().replace(/^(de|het|een)\s+/, "").normalize("NFD").replace(/[^a-z0-9]/g, "");
+async function liarRound(n) {
+  const run = quizRun, cat = "🤥 Leugenaar!";
+  for (let i = 0; i < n && run === quizRun; i++) {
+    if (!bluffDeck.length) bluffDeck = stack(BLUFF);
+    const b = seenItem(bluffDeck.pop());
+    show("quiz");
+    body(`${top(cat, `Vraag ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq"></div><div class="hint">Verzin op je telefoon een nep-antwoord dat echt lijkt!</div><div class="answered"></div>`);
+    inBody(".qq").textContent = b.q;
+    say("Hoe gekker hoe beter… maar wel geloofwaardig!", 5000);
+    const lies = await collect(() => ({ k: "q", cat: "✍️ Verzin een nep-antwoord", text: b.q, free: true }), 45, asText);
+    if (run !== quizRun) return;
+    await findReal(cat, `Vraag ${i + 1} / ${n}`, b, [...lies], { q: b.q, ask: "Welk antwoord is écht?" });
+  }
+}
+// one real answer between the made-up ones; lies = [[player id, text]], artist = who drew it and therefore sits out
+async function findReal(cat, count, b, lies, { q, ask, img, artist }) {
+    const run = quizRun, [RIGHT, FOOL, ARTIST] = (artist ? [75, 25, 15] : [100, 30, 0]).map(n => n * x2), gained = new Map(), fooled = new Map(), knew = new Set(), isReal = t => [b.a, ...(b.alt || [])].some(x => norm(x) === norm(t)), add = (m, id, g) => m.set(id, (m.get(id) || 0) + g);
+    const opts = [{ text: b.a, by: [] }];   // by = who wrote it; nobody = the real answer
+    for (const [id, t] of lies) {
+      if (isReal(t)) { add(gained, id, RIGHT); knew.add(id); continue; }   // typed the real answer: points, but it can't be a lie
+      const same = opts.find(o => norm(o.text) === norm(t));
+      same ? same.by.push(id) : opts.push({ text: t, by: [id] });
+    }
+    shuffle(opts).forEach(o => (o.text = neat(o.text)));
+    const list = tiles(opts.map(o => o.text));
+    body(`${top(cat, count)}<div class="timer"></div>${img ? "" : `<div class="qq"></div>`}<div class="hint">${ask}</div>${img ? `<div class="drawrow"><img class="paper" alt="">${list}</div>` : list}<div class="answered"></div>`);
+    if (img) inBody(".paper").src = img; else inBody(".qq").textContent = q;
+    const views = new Map();   // each phone sees every answer except its own lie
+    const votes = opts.length < 2 ? new Map() : await collect(p => {   // no lies: nothing to choose, no free points
+      if (p.id === artist?.id) return { k: "watch", icon: "eye", title: "Jouw tekening!", text: "Niks verklappen…" };
+      const mine = opts.map((_, k) => k).filter(k => !opts[k].by.includes(p.id));
+      views.set(p.id, mine);
+      return { k: "q", cat, text: ask, opts: mine.map(k => opts[k].text), marks: mine.map(k => OPT[k]) };
+    }, 25, (a, p) => (Number.isInteger(a) ? views.get(p.id)[a] ?? null : null));
+    if (run !== quizRun) return;
+    for (const [id, k] of votes) {
+      if (!opts[k].by.length) { if (!knew.has(id)) add(gained, id, RIGHT); if (artist) add(gained, artist.id, ARTIST); }
+      else for (const w of opts[k].by) { add(gained, w, FOOL); add(fooled, w, 1); }
+    }
+    for (const [id, g] of gained) addPts(id, g);
+    for (const p of online()) {
+      const g = gained.get(p.id) || 0, f = fooled.get(p.id) || 0;
+      toPhone(p.id, { t: "result", ok: g ? true : false, title: g ? `+${g} punten` : "Helaas…", text: `${knew.has(p.id) ? "Jij typte het echte antwoord! " : ""}Echt was: ${neat(b.a)}${f ? ` · ${f} trapte${f > 1 ? "n" : ""} in jouw leugen!` : ""}` });
+    }
+    revealTiles(votes, k => !opts[k].by.length);
+    $("quizBody").querySelectorAll(".tile").forEach((el, k) => {
+      const by = opts[k].by.map(id => players.find(p => p.id === id)?.name).filter(Boolean);
+      el.querySelector("span").insertAdjacentHTML("beforeend", `<small>${by.length ? `verzonnen door ${esc(by.join(" & "))}` : artist ? `echt, getekend door ${esc(artist.name)}` : "echt"}</small>`);
+    });
+    const best = [...fooled].sort((x, y) => y[1] - x[1])[0];
+    say(best ? `${players.find(p => p.id === best[0])?.name} is de beste leugenaar!` : opts.length < 2 ? "Niemand verzon een leugen!" : "Niemand trapte erin… jullie zijn te slim!");
+    ding();
+    await sleep(8000);
+}
+
+// Ken je mij?: everyone writes about another player; the rest guesses about whom, and who wrote it
+let knowDeck = [];
+async function knowRound() {
+  const run = quizRun, cat = "💬 Ken je mij?", field = shuffle([...online()]), names = field.map(p => p.name), jobs = new Map();
+  field.forEach((p, i) => {   // a circle: everyone is writer once and subject once
+    if (!knowDeck.length) knowDeck = stack(KNOW);
+    jobs.set(p.id, { by: i, about: (i + 1) % field.length, q: seenItem(knowDeck.pop()) });
+  });
+  show("quiz");
+  body(`${top(cat, "Schrijven")}<div class="timer"></div><div class="qq">Op je telefoon staat een vraag over iemand hier.</div><div class="hint">Vul iets in dat echt bij die persoon past. Laat niemand meekijken!</div><div class="answered"></div>`);
+  const wrote = await collect(p => { const j = jobs.get(p.id); return j ? { k: "q", cat: "✍️ Niet verklappen!", text: j.q.replace("{X}", names[j.about]), free: true } : { k: "watch", icon: "eye", title: "Straks raad je mee" }; }, 60, asText);
+  if (run !== quizRun) return;
+  const all = shuffle([...wrote].map(([id, text]) => ({ ...jobs.get(id), text }))), list = all.slice(0, times(all.length));   // double points: one answer, by lot
+  if (!list.length) { say("Niemand schreef iets…"); await sleep(3000); return; }
+  for (let i = 0; i < list.length && run === quizRun; i++) {
+    const { by, about, q, text } = list[i], writer = field[by], subject = field[about];
+    body(`${top(cat, `Antwoord ${i + 1} / ${list.length}`)}<div class="timer"></div><div class="qq"></div><div class="said"></div><div class="hint">Over wie gaat dit?</div>${tiles(names)}<div class="answered"></div>`);
+    inBody(".qq").textContent = q.replace("{X}", "???"); inBody(".said").textContent = `“${text}”`;
+    // the writer gets the same buttons: otherwise the row of faces would show who wrote it
+    const ask = t => p => p.id === writer.id ? `Jij schreef dit! Tik zomaar iets (telt niet mee)` : t;
+    const who = ask("Over wie gaat dit?"), whose = ask("En wie schreef dit?"), views = new Map();
+    const g1 = await collect(p => ({ k: "q", cat, text: who(p), opts: names }), 25, pick(names.length));
+    if (run !== quizRun) return;
+    inBody(".hint").textContent = "En wie schreef dit?";
+    const g2 = await collect(p => {
+      const other = field.map((_, k) => k).filter(k => field[k].id !== p.id);
+      views.set(p.id, other);
+      return { k: "q", cat, text: whose(p), opts: other.map(k => names[k]), marks: other.map(k => OPT[k]) };
+    }, 25, (a, p) => (Number.isInteger(a) ? views.get(p.id)[a] ?? null : null));
+    if (run !== quizRun) return;
+    g1.delete(writer.id); g2.delete(writer.id);
+    const right = [...g1].filter(([, k]) => k === about).length;
+    for (const p of online()) {
+      const a = g1.get(p.id) === about, w = g2.get(p.id) === by, me = p.id === writer.id, g = x2 * (me ? right * 25 : (a ? 75 : 0) + (w ? 50 : 0));
+      addPts(p.id, g);
+      toPhone(p.id, { t: "result", ok: g > 0, title: g ? `+${g} punten` : "Helaas…", text: me ? `${right} raadde${right === 1 ? "" : "n"} over wie het ging` : `Het ging over ${subject.name}, geschreven door ${writer.name}` });
+    }
+    const faces = (m, k) => players.filter(p => m.get(p.id) === k).map(p => p.name).join(", ") || "niemand";
+    body(`${top(cat, `Antwoord ${i + 1} / ${list.length}`)}<div class="qq"></div><div class="said"></div><div class="turns"><div class="p now">${av(subject)}<span>over ${esc(subject.name)}</span></div><div class="p now">${av(writer)}<span>door ${esc(writer.name)}</span></div></div><div class="hint"></div>`);
+    inBody(".qq").textContent = q.replace("{X}", subject.name); inBody(".said").textContent = `“${text}”`;
+    inBody(".hint").textContent = `Goed over wie: ${faces(g1, about)}. Goed wie het schreef: ${faces(g2, by)}.`;
+    ding();
+    await sleep(8000);
+  }
+}
+
+// Kladkunst: everyone draws, then invents fake titles for the others, then picks the real title
+let drawDeck = [];
+const isPic = a => (typeof a === "string" && a.length < 100_000 && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/]+=*$/.test(a) ? a : null);   // the phone's storage slot holds 128 kB
+async function drawRound() {
+  const run = quizRun, cat = "🎨 Kladkunst", field = shuffle([...online()]), titles = new Map();
+  for (const p of field) { if (!drawDeck.length) drawDeck = stack(DRAW); titles.set(p.id, seenItem(drawDeck.pop())); }
+  show("quiz");
+  body(`${top(cat, "Tekenen")}<div class="timer"></div><div class="qq">Teken wat er op je telefoon staat!</div><div class="hint">Geen letters of cijfers, en laat niemand meekijken.</div><div class="answered"></div>`);
+  const art = await collect(p => (titles.has(p.id) ? { k: "draw", cat, text: `Teken: ${titles.get(p.id)}` } : { k: "watch", icon: "eye", title: "Straks doe je mee" }), 75, isPic);
+  if (run !== quizRun) return;
+  const list = field.filter(p => art.has(p.id)).slice(0, times(field.length)).map(p => ({ artist: p, a: titles.get(p.id), img: art.get(p.id), lies: [] }));
+  if (!list.length) { say("Geen enkele tekening…"); await sleep(3000); return; }
+  // everyone at once, each with someone else's drawing: up to 3 fake titles per drawing without long waits
+  const todo = new Map(field.map((p, i) => { const l = list.filter(d => d.artist !== p); return [p.id, l.map((_, k) => l[(i + k) % l.length])]; }));
+  for (let k = 0; k < Math.min(3, Math.max(...[...todo.values()].map(l => l.length))); k++) {
+    body(`${top(cat, `Neptitel ${k + 1}`)}<div class="timer"></div><div class="hint">Verzin op je telefoon een neptitel die echt lijkt!</div><div class="gallery">${list.map(() => '<img class="paper" alt="">').join("")}</div><div class="answered"></div>`);
+    $("quizBody").querySelectorAll(".paper").forEach((el, i) => (el.src = list[i].img));
+    const fakes = await collect(p => { const d = todo.get(p.id)?.[k]; return d ? { k: "q", cat: "✍️ Verzin een neptitel", text: "Wat stelt dit voor? Verzin iets!", img: d.img, free: true } : { k: "watch", icon: "eye", title: "Even wachten…" }; }, 40, asText);
+    if (run !== quizRun) return;
+    for (const [id, t] of fakes) todo.get(id)[k].lies.push([id, t]);
+  }
+  for (let i = 0; i < list.length && run === quizRun; i++) await findReal(cat, `Tekening ${i + 1} / ${list.length}`, list[i], list[i].lies, { ask: "Wat is de échte titel?", img: list[i].img, artist: list[i].artist });
+}
+
+// Verdeel de kamer: finish a dilemma so that half says yes and half says no
+let splitDeck = [];
+const splitPts = (yes, no) => (yes + no ? Math.round(300 * Math.min(yes, no) / Math.max(1, Math.floor((yes + no) / 2)) / 5) * 5 : 0);
+async function splitRound() {
+  const run = quizRun, cat = "💔 Verdeel de kamer", field = shuffle([...online()]), jobs = new Map();
+  for (const p of field) { if (!splitDeck.length) splitDeck = stack(SPLIT); jobs.set(p.id, seenItem(splitDeck.pop())); }
+  show("quiz");
+  body(`${top(cat, "Schrijven")}<div class="timer"></div><div class="qq">Maak het dilemma op je telefoon af!</div><div class="hint">Je wilt dat de helft ja zegt en de helft nee.</div><div class="answered"></div>`);
+  const wrote = await collect(p => (jobs.has(p.id) ? { k: "q", cat: "✍️ Vul het gat in", text: jobs.get(p.id), free: true } : { k: "watch", icon: "eye", title: "Straks stem je mee" }), 60, asText);
+  if (run !== quizRun) return;
+  const list = field.filter(p => wrote.has(p.id)), opts = ["Ja, doen!", "Nee, nooit!"];
+  if (!list.length) { say("Niemand schreef iets…"); await sleep(3000); return; }
+  for (let i = 0; i < list.length && run === quizRun; i++) {
+    const w = list[i], [a, b] = jobs.get(w.id).split("___"), t = wrote.get(w.id).replace(/\.$/, "");
+    body(`${top(cat, `Dilemma ${i + 1} / ${list.length}`)}<div class="timer"></div><div class="qq">${esc(a)}<span style="color:var(--brass)">${esc(t)}</span>${esc(b)}</div><div class="hint">Een dilemma van ${esc(w.name)}. Doe jij het?</div>${tiles(opts)}<div class="answered"></div>`);
+    const votes = await collect(p => (p.id === w.id ? { k: "watch", icon: "eye", title: "Jouw dilemma!", text: "Hopelijk zijn ze het niet eens…" } : { k: "q", cat, text: a + t + b, opts }), 25, pick(2));
+    if (run !== quizRun) return;
+    const yes = [...votes.values()].filter(v => !v).length, no = votes.size - yes, g = x2 * splitPts(yes, no);
+    addPts(w.id, g);
+    toPhone(w.id, { t: "result", ok: g > 0, title: g ? `+${g} punten` : "Iedereen was het eens…", text: `${yes} keer ja, ${no} keer nee` });
+    for (const id of votes.keys()) toPhone(id, { t: "result", title: `${yes} keer ja, ${no} keer nee`, text: `${w.name} krijgt ${g} punten` });
+    revealTiles(votes, () => true);
+    say(g === 300 * x2 ? `Precies verdeeld! ${w.name} krijgt ${g} punten` : g ? `${w.name} krijgt ${g} punten` : "Iedereen was het eens: 0 punten");
+    ding();
+    await sleep(6000);
+  }
+}
+
+// Gifcadeautje: the leader is the Grinch and hides coal in one present; the rest picks one
+async function grinchRound(n) {
+  const run = quizRun, cat = "🎁 Gifcadeautje", N = 5, gifts = Array.from({ length: N }, (_, k) => `🎁 ${k + 1}`), was = new Set();
+  for (let i = 0; i < n && run === quizRun; i++) {
+    const field = online();
+    if (field.length < 2) return;
+    const fresh = field.filter(p => !was.has(p.id)), pool = fresh.length ? fresh : field;   // a different Grinch each time
+    const best = Math.max(...pool.map(p => scores.get(p.id) || 0)), grinch = oneOf(pool.filter(p => (scores.get(p.id) || 0) === best));
+    was.add(grinch.id);
+    show("quiz");
+    body(`${top(cat, `Ronde ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq"></div><div class="hint"></div>
+      <div class="gifts">${gifts.map((_, k) => `<div class="gift"><i>${knit(MOTIF.gift)}</i><b>${k + 1}</b><span class="who"></span></div>`).join("")}</div><div class="answered"></div>`);
+    inBody(".qq").innerHTML = `${av(grinch)} ${esc(grinch.name)} is de Grinch!`;
+    inBody(".hint").textContent = "De Grinch stopt stiekem kolen in één cadeautje…";
+    say(oneOf(["Pas op voor de Grinch!", "Wie wordt er gepakt?", "Hihi, kolen…"]));
+    const hid = await collect(p => (p.id === grinch.id
+      ? { k: "q", cat, text: "Jij bent de Grinch! In welk cadeautje stop je de kolen? 😈", opts: gifts }
+      : { k: "watch", icon: "😈", title: `${grinch.name} verstopt de kolen…`, text: "Even geduld!" }), 15, pick(N));
+    if (run !== quizRun) return;
+    const coal = hid.get(grinch.id) ?? Math.floor(Math.random() * N);
+    inBody(".hint").textContent = "Kies op je telefoon een cadeautje. Eén zit vol kolen!";
+    const picks = await collect(p => (p.id === grinch.id
+      ? { k: "watch", icon: "😈", title: "Kijk wie jouw kolen pakt…", text: "Hihihi" }
+      : { k: "q", cat, text: "Kies een cadeautje! Eén zit vol kolen…", opts: gifts }), 15, pick(N));
+    if (run !== quizRun) return;
+    let victims = 0;
+    for (const [id, k] of picks) {
+      const ok = k !== coal;
+      if (ok) addPts(id, 100 * x2); else victims++;
+      toPhone(id, { t: "result", ok, title: ok ? `Feest! +${100 * x2} 🎉` : "Kolen! 🪨", text: ok ? "Je koos een goed cadeautje" : `${grinch.name} heeft je te pakken` });
+    }
+    addPts(grinch.id, victims * 75 * x2);
+    toPhone(grinch.id, { t: "result", ok: victims > 0 || undefined, title: victims ? `+${victims * 75 * x2} 😈` : "Niemand gepakt…", text: `${victims} speler${victims === 1 ? "" : "s"} pakte${victims === 1 ? "" : "n"} jouw kolen` });
+    // open the presents one by one, the coal last
+    const els = $("quizBody").querySelectorAll(".gift");
+    els.forEach((el, k) => (el.querySelector(".who").innerHTML = players.filter(p => picks.get(p.id) === k).map(av).join("")));
+    for (const k of shuffle([...Array(N).keys()]).sort((a, b) => (a === coal) - (b === coal))) {
+      await sleep(700);
+      if (run !== quizRun) return;
+      els[k].querySelector("i").innerHTML = knit(k === coal ? MOTIF.coal : MOTIF.star);
+      els[k].classList.add(k === coal ? "coal" : "open");
+      k === coal ? thud() : beep(1000 + k * 120, 0.1, "triangle", 0.15);
+    }
+    say(victims ? `${grinch.name} heeft er ${victims} te pakken!` : "Niemand gepakt! Wat een sukkel-Grinch");
+    await sleep(4500);
+  }
+}
+
+// De Bedrieger: everyone but one sees the secret word; hints out loud, then vote who didn't know it
+let wordDeck = [];
+async function spyRound(n) {
+  const run = quizRun, cat = "🕵️ De Bedrieger", was = new Set();
+  for (let i = 0; i < n && run === quizRun; i++) {
+    const field = online();
+    if (field.length < 3) return;
+    if (!wordDeck.length) wordDeck = stack(WORDS);
+    const word = seenItem(wordDeck.pop()), fresh = field.filter(p => !was.has(p.id)), spy = oneOf(fresh.length ? fresh : field), order = shuffle([...field]);
+    was.add(spy.id);
+    if (order[0] === spy) { const k = rnd(1, order.length - 1); [order[0], order[k]] = [order[k], order[0]]; }   // the first hint comes from someone who knows the word
+    for (const p of field) toPhone(p.id, { t: "screen", s: p.id === spy.id
+      ? { k: "watch", icon: "🕵️", title: "Jij bent de bedrieger!", text: "Jij weet het woord niet. Luister goed naar de hints en doe alsof!" }
+      : { k: "watch", icon: "🤫", title: word, text: "Geheim! Eén van jullie weet dit woord niet…" } });
+    show("quiz");
+    body(`${top(cat, `Spel ${i + 1} / ${n}`)}<div class="qq">Kijk stiekem op je telefoon</div><div class="hint">Zo meteen geeft iedereen om de beurt hardop één woord als hint</div>
+      <div class="turns">${order.map(p => `<div class="p" data-id="${p.id}">${av(p)}<span>${esc(p.name)}</span></div>`).join("")}</div>`);
+    say("Niet laten zien aan de anderen!", 4000);
+    await sleep(6000);
+    for (let pass = 0; pass < 2 && run === quizRun; pass++) {   // two rounds of hints
+      inBody(".qq").textContent = pass ? "Nog één hint per persoon!" : "Geef om de beurt één woord als hint";
+      inBody(".hint").textContent = "Niet te makkelijk, anders weet de bedrieger het woord!";
+      for (const p of order) {
+        if (run !== quizRun) return;
+        $("quizBody").querySelectorAll(".turns .p").forEach(el => el.classList.toggle("now", el.dataset.id === p.id));
+        say(`${p.name}, jouw hint!`, 3000); beep(700, 0.12, "triangle", 0.15);
+        await sleep(9000);
+      }
+    }
+    if (run !== quizRun) return;
+    body(`${top(cat, `Spel ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq">Wie is de bedrieger?</div><div class="hint">Stem op je telefoon</div><div class="answered"></div>`);
+    const views = new Map();
+    const votes = await collect(p => {
+      const others = field.filter(o => o.id !== p.id);
+      views.set(p.id, others);
+      return { k: "q", cat, text: "Wie is de bedrieger?", opts: others.map(o => o.name) };
+    }, 30, (a, p) => (Number.isInteger(a) ? views.get(p.id)[a]?.id ?? null : null));
+    if (run !== quizRun) return;
+    const count = new Map();
+    for (const v of votes.values()) count.set(v, (count.get(v) || 0) + 1);
+    const most = Math.max(0, ...count.values()), caught = most > 0 && count.get(spy.id) === most && [...count.values()].filter(c => c === most).length === 1;
+    for (const [id, v] of votes) if (v === spy.id) addPts(id, 100 * x2);
+    if (!caught) addPts(spy.id, 250 * x2);
+    for (const p of field) toPhone(p.id, { t: "result",
+      ...(p.id === spy.id ? { ok: !caught, title: caught ? "Ontmaskerd! 🙈" : `Ontsnapt! +${250 * x2} 😎`, text: `Het woord was: ${word}` }
+        : { ok: votes.get(p.id) === spy.id, title: votes.get(p.id) === spy.id ? `Goed gezien! +${100 * x2}` : "Mis!", text: `${spy.name} was de bedrieger · woord: ${word}` }) });
+    body(`${top(cat, `Spel ${i + 1} / ${n}`)}<div class="spy">${av(spy)}</div><h2></h2><div class="hint"></div><div class="guesses two"></div>`);
+    inBody("h2").textContent = `${spy.name} was de bedrieger!`;
+    inBody(".hint").textContent = `Het woord was: ${word}`;
+    inBody(".guesses").innerHTML = field.filter(p => votes.has(p.id)).map((p, k) => {
+      const v = players.find(o => o.id === votes.get(p.id));
+      return `<div class="guess" style="animation-delay:${0.4 + k * 0.2}s">${av(p)}<span>${esc(p.name)} → ${esc(v?.name ?? "?")}</span><span class="pts">${v?.id === spy.id ? `+${100 * x2}` : ""}</span></div>`;
+    }).join("");
+    fanfare();
+    say(caught ? `Gepakt, ${spy.name}!` : `${spy.name} is ontsnapt! +${250 * x2}`, 6000);
+    await sleep(8000);
+  }
+}
+
+// ---------- camera games: Ontwijk de X and Bevries! ----------
+const CAM = {
+  dodge:  { title: "Ontwijk de X!", icon: "🏃", tip: "Blijf in beeld en ontwijk de rode vakken" },
+  freeze: { title: "Bevries!", icon: "🧊", tip: "Groen = rennen op de plek · Rood = stokstijf stilstaan" },
+  slice:  { title: "Kerstbal-hakken!", icon: "🎄", tip: "Mep de kerstballen kapot · pas op voor de kolen 🪨" },
+  simon:  { title: "De Kerstman zegt…", icon: "🎅", tip: "Alleen doen als de Kerstman het zegt!" },
+  wall:   { title: "Gat in de muur!", icon: "🧱", tip: "Ga in dezelfde houding staan als het gat in de muur" },
+};
+// party: resolves when the round is over, after handing out 300/220/160/… points
+function playCam(game, party) {
+  return new Promise(async resolve => {
+    $("loadPic").innerHTML = motif(game, true); show("loading");
+    const run = quizRun;
+    await Promise.race([fontReady, sleep(2000)]);   // the canvas text needs it
+    try { await ensureCam(); } catch (e) {
+      if (run !== quizRun) return resolve(false);
+      say("De camera doet het niet, we slaan deze ronde over"); resolve(false);
+      return;
+    }
+    if (run !== quizRun) return resolve(false);   // stopped or skipped while loading
+    $("menu").style.display = "none";
+    $("homeBtn").style.display = "block"; $("camBtn").style.display = "block";
+    state.party = party ? resolve : null;
+    state.game = game;
+    toLobby();
+    toPhones({ k: "watch", icon: CAM[game].icon, title: CAM[game].title, text: "Ga voor de camera staan en steek allemaal je handen omhoog 🙌" });
+    loop(++loopId);
+  });
+}
+const PLACE_PTS = [300, 220, 160, 110, 70, 40];   // two good quiz answers: a camera round is easy and everyone gets a turn
+function finishCam() {
+  const resolve = state.party;
+  state.party = null;
+  const ranked = state.players.filter(p => p.ref).sort((a, b) => b.score - a.score);
+  let rank = 0;
+  ranked.forEach((p, i) => {
+    if (i && Math.round(p.score) !== Math.round(ranked[i - 1].score)) rank = i;
+    const g = Math.round(p.score) > 0 ? x2 * PLACE_PTS[rank] : 0;   // nothing scored = no points, not even for "first"
+    addPts(p.ref.id, g);
+    toPhone(p.ref.id, { t: "result", ok: (rank === 0 && g > 0) || undefined, title: `${rank + 1}e plaats! +${g}`, text: `Je haalde ${Math.round(p.score)} punten` });
+  });
+  loopId++;
+  $("camBtn").style.display = $("homeBtn").style.display = "none";
+  $("menu").style.display = "";
+  resolve();
+}
+// after the "hands up" photo: every phone taps the color shown above their head
+function claimBodies() {
+  const id = state.claimId = "claim-" + Date.now(), colors = state.players.map(p => [p.name, p.color]);
+  toPhones({ k: "claim", q: id, colors });
+  let retry = 0;
+  onAnswer = m => {
+    const b = Number.isInteger(m.a) && state.players[m.a], who = players.find(p => p.id === m.id);
+    if (!String(m.q).startsWith(id) || !b || !who || state.players.some(x => x.ref?.id === who.id)) return;
+    if (b.ref) return toPhone(who.id, { t: "screen", s: { k: "claim", q: `${id}-${++retry}`, colors } });   // taken: choose again
+    linkBody(b, who);
+    ding();
+    if (online().every(o => state.players.some(x => x.ref?.id === o.id)) || state.players.every(x => x.ref)) endClaim();
+  };
+  setPhase("claim");
+}
+const linkBody = (b, who) => Object.assign(b, { ref: who, name: who.name, color: who.color, head: photoImg(who) || b.head });
+function endClaim() {
+  // one body and one phone left: that must be them, so forgetting to tap doesn't cost you the round
+  const bodiesLeft = state.players.filter(b => !b.ref), phonesLeft = online().filter(o => !state.players.some(b => b.ref?.id === o.id));
+  if (bodiesLeft.length === 1 && phonesLeft.length === 1) linkBody(bodiesLeft[0], phonesLeft[0]);
+  onAnswer = null;
+  toPhones({ k: "watch", icon: CAM[state.game].icon, title: CAM[state.game].title, text: CAM[state.game].tip });
+  setPhase("photo");
+}
+
+// ---------- geometry: u = mirrored x (0 left of TV, 1 right), v = y ----------
+function videoRect() {   // "cover" fit of the video into the screen
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+  const s = Math.max(W / vw, H / vh);
+  const w = vw * s, h = vh * s;
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+const toScreen = (r, u, v) => [r.x + u * r.w, r.y + v * r.h];
+const visible = r => ({
+  u0: Math.max(0, -r.x / r.w), u1: Math.min(1, (W - r.x) / r.w),
+  v0: Math.max(0, -r.y / r.h), v1: Math.min(1, (H - r.y) / r.h),
+});
+const uv = lm => [1 - lm.x, lm.y];
+function center(lms) {
+  const ids = [11, 12, 23, 24];
+  return ids.reduce((a, i) => a + (1 - lms[i].x), 0) / ids.length;
+}
+const handsUp = lms => lms[15].y < lms[0].y && lms[16].y < lms[0].y;
+// Reject things that only vaguely look like a body (bags, coats, chairs):
+// a real person facing the TV has a clearly visible face + shoulders (a bag has no face),
+// roughly visible hips and a torso of real size.
+function isHuman(l) {
+  const v = i => l[i].visibility ?? 1;
+  if (v(0) < 0.6 || v(11) < 0.6 || v(12) < 0.6 || v(23) + v(24) < 0.3) return false;
+  const torso = Math.hypot((l[11].x + l[12].x - l[23].x - l[24].x) / 2, (l[11].y + l[12].y - l[23].y - l[24].y) / 2);
+  return torso > 0.05;
+}
+// During a game we already know who's there, so a player who ducks or turns away (less visible face)
+// must stay tracked: only ask for a visible shoulder.
+const isBody = l => (l[11].visibility ?? 1) + (l[12].visibility ?? 1) > 0.8;
+const centerY = l => (l[11].y + l[12].y + l[23].y + l[24].y) / 4;
+
+// ---------- player tracking (no IDs from MediaPipe: match by nearest body center) ----------
+// All player↔body pairs, closest first: nobody steals a body that fits another player better.
+function match(players, lms) {
+  const bodies = lms.map((l, i) => ({ l, i, c: center(l), y: centerY(l) })), pairs = [], out = new Map(), used = new Set();
+  for (const p of players) for (const b of bodies) {
+    const d = Math.hypot(b.c - p.c, p.y == null ? 0 : b.y - p.y);
+    if (d < 0.3) pairs.push([d, p, b]);
+  }
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [, p, b] of pairs) if (!out.has(p) && !used.has(b)) { out.set(p, b); used.add(b); }
+  return out;
+}
+function track(players) {
+  const m = match(players, bodies);
+  for (const p of players) {
+    const b = m.get(p);
+    if (b) { p.lms = b.l; p.c = b.c; p.y = b.y; p.seen = now(); }
+    else if (now() - (p.seen ?? 0) > 0.6) p.lms = null;   // hold last pose briefly: no flicker on a few missed frames
+  }
+}
+// display only: dots glide toward the detection instead of jittering (p.lms stays raw for scoring)
+function smooth(p) {
+  const pts = p.lms.map(uv);
+  if (!p.sm) return (p.sm = pts);
+  return (p.sm = p.sm.map(([u, v], i) => [u + (pts[i][0] - u) * 0.45, v + (pts[i][1] - v) * 0.45]));
+}
+
+// ---------- game state ----------
+const state = { phase: "lobby", t0: 0, round: 0, players: [], zones: [], snap: null, results: [], raiseSince: 0 };
+window.dbg = () => ({ phase: state.phase, round: state.round, poses: poses.length, raw: rawCount, scores: state.players.map(p => p.score) });
+const now = () => performance.now() / 1000;
+const setPhase = p => { state.phase = p; state.t0 = now(); };
+
+function toLobby() { state.players = []; state.raiseSince = 0; setPhase("lobby"); }
+
+function startGame() {
+  if (!poses.length) return;
+  const ready = poses.filter(handsUp);   // hands up = playing (someone on the couch isn't); a tap on the screen takes everyone
+  state.players = (ready.length ? ready : poses)
+    .map(l => ({ lms: l, c: center(l), y: centerY(l) }))
+    .sort((a, b) => a.c - b.c)
+    .slice(0, COLORS.length)
+    .map((p, i) => ({ ...p, name: COLORS[i][0], color: COLORS[i][1], score: 0, shown: 0, head: grabHead(video, p.lms) }));
+  state.round = 0; state.tick = null;
+  shutter();
+  // the first run of the precise model compiles its GPU shaders (a noticeable hitch): do it now, hidden by the shutter, not at the first impact
+  if (state.game === "dodge" && !warm) { poseImg.detect(video).segmentationMasks?.forEach(m => m.close()); warm = true; }
+  if (online().length) claimBodies(); else setPhase("photo");
+}
+
+// round face photo cut from a camera image (mirrored, like the screen)
+function grabHead(src, l) {
+  const vw = src.videoWidth || src.width, vh = src.videoHeight || src.height;
+  const s = Math.max(48, 0.95 * Math.hypot((l[11].x - l[12].x) * vw, (l[11].y - l[12].y) * vh));   // head ≈ half the shoulder width, plus room
+  const cx = l[0].x * vw, cy = l[0].y * vh - s * 0.08;
+  const c = document.createElement("canvas"); c.width = c.height = 220;
+  const g = c.getContext("2d");
+  g.beginPath(); g.arc(110, 110, 110, 0, 7); g.clip();
+  g.translate(220, 0); g.scale(-1, 1);
+  g.drawImage(src, cx - s / 2, cy - s / 2, s, s, 0, 0, 220, 220);
+  return c;
+}
+function drawHead(p, x, y, s) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(0, 0, s / 2 + s * 0.05, 0, 7); ctx.fill();
+  ctx.fillStyle = NIGHT; ctx.font = `700 ${s * 0.55}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.name[0], 0, s * 0.03);   // no photo: the first letter
+  if (p.head) { ctx.beginPath(); ctx.arc(0, 0, s / 2, 0, 7); ctx.clip(); ctx.drawImage(p.head, -s / 2, -s / 2, s, s); }
+  ctx.restore();
+}
+
+function newZones() {
+  const n = zoneCount(state.round, state.players.length);
+  const cells = new Set(), vis = visible(videoRect());
+  // aim one zone at a random body part of each player so nobody can stand still
+  for (const p of state.players) {
+    if (!p.lms) continue;
+    const [u, v] = uv(p.lms[KP[Math.floor(Math.random() * KP.length)]]);
+    const col = Math.floor((u - vis.u0) / (vis.u1 - vis.u0) * COLS);
+    const row = Math.floor((v - vis.v0) / (vis.v1 - vis.v0) * ROWS);
+    if (col >= 0 && col < COLS && row >= 0 && row < ROWS) cells.add(row * COLS + col);
+  }
+  while (cells.size < n) cells.add(Math.floor(Math.random() * COLS * ROWS));
+  const cw = (vis.u1 - vis.u0) / COLS, ch = (vis.v1 - vis.v0) / ROWS;
+  state.zones = [...cells].map(i => ({
+    u: vis.u0 + (i % COLS) * cw, v: vis.v0 + Math.floor(i / COLS) * ch, w: cw, h: ch,
+  }));
+}
+
+const inZone = ([u, v]) => state.zones.some(z => u >= z.u && u <= z.u + z.w && v >= z.v && v <= z.v + z.h);
+
+const round5 = x => Math.round(x / 5) * 5;
+const kpScore = l => round5(100 * (1 - KP.filter(i => inZone(uv(l[i]))).length / KP.length));
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+
+// 1 where a pixel of the (unmirrored) camera frame lies inside an X-zone
+function zoneMask(mw, mh) {
+  const zm = new Uint8Array(mw * mh);
+  for (const z of state.zones) {
+    const x0 = Math.max(0, Math.floor(mw * (1 - z.u - z.w))), x1 = Math.min(mw, Math.ceil(mw * (1 - z.u)));
+    const y0 = Math.max(0, Math.floor(mh * z.v)), y1 = Math.min(mh, Math.ceil(mh * (z.v + z.h)));
+    for (let y = y0; y < y1; y++) zm.fill(1, y * mw + x0, y * mw + x1);
+  }
+  return zm;
+}
+
+// Score on the real body silhouette: points lost = share of your body pixels inside an X.
+function impact() {
+  // grab ONE frame: score and photo use the same image (before, the photo lagged behind the detection)
+  const frame = document.createElement("canvas");
+  frame.width = video.videoWidth; frame.height = video.videoHeight;
+  frame.getContext("2d").drawImage(video, 0, 0);
+  const res = poseImg.detect(frame);
+  const masks = res.segmentationMasks || [], found = match(state.players, res.landmarks || []);
+  let overlay = null, img = null, zm = null;
+  if (masks.length) {
+    const mw = masks[0].width, mh = masks[0].height;
+    zm = zoneMask(mw, mh);
+    overlay = document.createElement("canvas"); overlay.width = mw; overlay.height = mh;
+    img = overlay.getContext("2d").createImageData(mw, mh);
+  }
+  state.results = state.players.map(p => {
+    const f = found.get(p);
+    if (!f) return p.lms ? { p, pts: kpScore(p.lms), at: center(p.lms) } : { p, pts: 0, at: null };
+    if (!masks[f.i]) return { p, pts: kpScore(f.l), at: f.c };
+    const m = masks[f.i].getAsFloat32Array(), [cr, cg, cb] = rgb(p.color), d = img.data;
+    let body = 0, hit = 0;
+    for (let k = 0; k < m.length; k++) {
+      if (m[k] < 0.5) continue;
+      body++;
+      const o = k * 4;
+      if (zm[k]) { hit++; d[o] = 255; d[o + 1] = 20; d[o + 2] = 40; d[o + 3] = 210; }
+      else { d[o] = cr; d[o + 1] = cg; d[o + 2] = cb; d[o + 3] = 80; }
+    }
+    return { p, pts: body ? round5(100 * (1 - hit / body)) : kpScore(f.l), at: f.c };
+  });
+  masks.forEach(m => m.close());
+  state.results.forEach(r => (r.p.score += r.pts));
+  // freeze the camera frame (+ body highlight) for the "photo" effect
+  const snap = document.createElement("canvas"), r = videoRect();
+  snap.width = W; snap.height = H;
+  const s = snap.getContext("2d");
+  s.translate(W, 0); s.scale(-1, 1);
+  s.drawImage(frame, r.x, r.y, r.w, r.h);
+  if (overlay) { overlay.getContext("2d").putImageData(img, 0, 0); s.drawImage(overlay, r.x, r.y, r.w, r.h); }
+  state.snap = snap;
+  thud();
+  setTimeout(ding, 300);
+}
+
+// ---------- Bevries!: run on the spot while it's green, freeze when the snowman looks (red) ----------
+// calibration knobs, in torso lengths per second: tune on real people in your living room
+const MOVE_DEAD = 0.25;     // below this counts as standing still (pose jitter)
+const FREEZE_LIMIT = 0.8;   // moving faster than this on red = caught
+const FREEZE_GRACE = 0.45;  // seconds after red before we check (reaction time)
+const CAUGHT_PTS = 40, FREEZE_ROUNDS = 6, RUN_PTS = 12;   // RUN_PTS: points per second at 1 torso/s
+function light(color) {
+  state.lightEnd = color === "green" ? 2.5 + Math.random() * 3 : 1.8 + Math.random() * 2;   // unpredictable on purpose
+  setPhase(color); hush(color === "red");   // the music stops: freeze!
+  if (color === "green") { beep(880, 0.12, "triangle", 0.2); setTimeout(() => beep(1175, 0.18, "triangle", 0.2), 120); }
+  else beep(150, 0.4, "sawtooth", 0.22);
+}
+// smoothed body speed: mean movement of the visible key points, in torso lengths per second
+function moveSpeed(p) {
+  const l = p.lms;
+  if (!l) return (p.speed = 0);
+  if (l === p.prevL) return p.speed || 0;   // no new detection this frame
+  const t = now(), q = p.prevL;
+  if (q && t - p.prevT < 0.5) {
+    const torso = Math.hypot((l[11].x + l[12].x - l[23].x - l[24].x) / 2, (l[11].y + l[12].y - l[23].y - l[24].y) / 2) || 0.1;
+    const ids = KP.filter(i => (l[i].visibility ?? 1) > 0.5 && (q[i].visibility ?? 1) > 0.5);
+    const d = ids.length ? ids.reduce((a, i) => a + Math.hypot(l[i].x - q[i].x, l[i].y - q[i].y), 0) / ids.length : 0;
+    p.speed = 0.6 * (p.speed || 0) + 0.4 * (d / torso / (t - p.prevT));
+  }
+  p.prevL = l; p.prevT = t;
+  return p.speed || 0;
+}
+function updateFreeze(t, ph) {
+  const dt = Math.min(0.1, now() - (state.tick ?? now()));
+  state.tick = now();
+  for (const p of state.players) {
+    const v = moveSpeed(p);
+    if (ph === "green") p.score += Math.max(0, Math.min(v, 3) - MOVE_DEAD) * RUN_PTS * dt;
+    else if (t > FREEZE_GRACE && p.lms && v > FREEZE_LIMIT && now() - (p.caught || 0) > 1.2) {
+      p.score = Math.max(0, p.score - CAUGHT_PTS); p.caught = now();
+      beep(220, 0.2, "square", 0.18);
+    }
+  }
+  if (t < state.lightEnd) return;
+  if (ph === "green") return light("red");
+  state.round++;
+  if (state.round >= FREEZE_ROUNDS) { hush(false); setPhase("end"); fanfare(); } else light("green");
+}
+function snowman(x, y, s) {   // s = radius of the head
+  const dot = (dx, dy, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); ctx.fill(); };
+  dot(0, 0, 1, SNOW);
+  ctx.fillStyle = BERRY; ctx.fillRect(x - s * 0.62, y - s * 1.75, s * 1.24, s); roundRect(x - s * 1.05, y - s * 0.86, s * 2.1, s * 0.2, s * 0.06); ctx.fill();   // hat
+  ctx.fillStyle = SNOW; ctx.fillRect(x - s * 0.62, y - s * 1.12, s * 1.24, s * 0.16);
+  dot(-0.36, -0.2, 0.12, NIGHT); dot(0.36, -0.2, 0.12, NIGHT);
+  for (const [dx, dy] of [[-0.45, 0.42], [-0.24, 0.56], [0, 0.61], [0.24, 0.56], [0.45, 0.42]]) dot(dx, dy, 0.065, NIGHT);
+  ctx.fillStyle = "#d9762b"; ctx.beginPath(); ctx.moveTo(x - s * 0.08, y - s * 0.06); ctx.lineTo(x + s * 0.72, y + s * 0.17); ctx.lineTo(x - s * 0.08, y + s * 0.22); ctx.closePath(); ctx.fill();   // carrot
+}
+function drawLight(r, t, ph) {
+  const green = ph === "green", c = green ? GREEN : BERRY;
+  ctx.lineWidth = H * 0.05; ctx.strokeStyle = c; ctx.strokeRect(0, 0, W, H);   // the whole screen is framed in the color
+  if (!green) snowman(W - H * 0.22, H * (0.34 - 0.35 * (1 - easeOut(Math.min(1, t * 5)))), H * 0.115);   // looks in from the top: it is watching you
+  label(green ? "RENNEN!" : "BEVRIES!", W / 2, H * 0.9, c, H * 0.09);
+  for (const p of state.players) {   // "caught" pops over their head
+    if (!p.lms || now() - (p.caught || 0) > 1) continue;
+    const [x, y] = toScreen(r, ...uv(p.lms[0]));
+    label(`Bewogen! −${CAUGHT_PTS}`, x, y - H * 0.16, BERRY, H * 0.04);
+  }
+}
+
+// ---------- Kerstbal-hakken, De Kerstman zegt…, Gat in de muur (phase "play", one handler per game) ----------
+// Poses from the raw landmarks. Calibration knobs, in shoulder widths: tune on real people in your living room.
+const POSE_UP = 0.4;      // wrist this far above the nose = hand above your head
+const POSE_ARM = 0.5;     // wrist within this sideways distance of its elbow = forearm points up (else it's folded in, e.g. on your head)
+const POSE_WIDE = 2.4;    // wrists this far apart = "arms wide"
+const POSE_HIP = 0.8;     // wrist this close to a hip = "hand on hip"
+const POSE_ELBOW = 0.85;  // elbow this far from the body's middle = elbow sticks out (hands on hips, not hanging)
+const POSES = { up: "Handen omhoog", head: "Handen op je hoofd", wide: "Armen wijd", one: "Eén hand omhoog", hips: "Handen in je zij" };
+function doing(pose, l) {
+  if (!l) return false;
+  const a = (video.videoWidth || 16) / (video.videoHeight || 9);   // x and y in the same units
+  const p = l.map(q => ({ x: q.x * a, y: q.y, ok: (q.visibility ?? 1) > 0.4 }));
+  const sw = Math.abs(p[11].x - p[12].x) || 0.1, sh = (p[11].y + p[12].y) / 2, mid = (p[11].x + p[12].x) / 2, nose = p[0];
+  const elbow = i => p[i - 2];   // wrist 15 → elbow 13, wrist 16 → elbow 14
+  const hi = i => p[i].ok && p[i].y < nose.y - POSE_UP * sw && Math.abs(p[i].x - elbow(i).x) < POSE_ARM * sw, low = i => p[i].ok && p[i].y > sh;
+  const both = f => f(15) && f(16);
+  if (pose === "up") return both(hi);
+  if (pose === "head") return both(i => p[i].ok && p[i].y < sh && Math.abs(p[i].x - elbow(i).x) > POSE_ARM * sw && Math.abs(p[i].x - nose.x) < 0.8 * sw);
+  if (pose === "wide") return both(i => p[i].ok && Math.abs(p[i].y - sh) < 0.7 * sw) && Math.abs(p[15].x - p[16].x) > POSE_WIDE * sw;
+  if (pose === "one") return hi(15) !== hi(16) && (low(15) || low(16));
+  if (pose === "hips") return both(i => low(i) && Math.min(...[23, 24].map(h => Math.hypot(p[i].x - p[h].x, p[i].y - p[h].y))) < POSE_HIP * sw)
+    && [13, 14].every(e => Math.abs(p[e].x - mid) > POSE_ELBOW * sw);
+  return false;
+}
+// a stick figure in a pose (arms differ, body is fixed), in units of the figure's size, (0,0) = belly
+const ARMS = {
+  up:   [[-0.35, -0.85], [-0.32, -1.2], [0.35, -0.85], [0.32, -1.2]],
+  head: [[-0.55, -0.75], [-0.12, -0.98], [0.55, -0.75], [0.12, -0.98]],
+  wide: [[-0.6, -0.5], [-0.95, -0.5], [0.6, -0.5], [0.95, -0.5]],
+  one:  [[-0.35, -0.85], [-0.32, -1.2], [0.32, -0.15], [0.33, 0.15]],
+  hips: [[-0.55, -0.2], [-0.18, 0.08], [0.55, -0.2], [0.18, 0.08]],
+};
+function figure(pose, cx, cy, s, color, lw) {
+  const P = ([u, v]) => [cx + u * s, cy + v * s], [el, wl, er, wr] = ARMS[pose];
+  const lines = [[[-0.25, -0.5], el, wl], [[0.25, -0.5], er, wr], [[-0.25, -0.5], [0.25, -0.5]], [[0, -0.5], [0, 0.1]],
+    [[-0.15, 0.1], [0.15, 0.1]], [[-0.15, 0.1], [-0.22, 0.95]], [[0.15, 0.1], [0.22, 0.95]]];
+  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath();
+  for (const pts of lines) pts.forEach((q, i) => ctx[i ? "lineTo" : "moveTo"](...P(q)));
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(...P([0, -0.78]), s * 0.17, 0, 7); ctx.fill();
+}
+const nextPose = () => oneOf(Object.keys(POSES).filter(k => k !== state.cmd?.pose));
+function judge(pts) {   // pts(did, p) → [points, text]; stored per player for the labels above their heads
+  state.verdict = new Map(state.players.map(p => {
+    const [g, txt] = p.lms ? pts(doing(state.cmd.pose, p.lms), p) : [0, "Niet in beeld"];
+    p.score = Math.max(0, p.score + g);
+    return [p, [g > 0, txt]];
+  }));
+}
+function verdictLabels(r) {
+  for (const [p, [ok, txt]] of state.verdict || []) {
+    if (!p.lms) continue;
+    const [x, y] = toScreen(r, ...uv(p.lms[0]));
+    label(txt, x, y - H * 0.17, ok ? GREEN : BERRY, H * 0.05);
+  }
+}
+function bauble(x, y, s, c) {
+  ctx.fillStyle = BRASS; ctx.fillRect(x - s * 0.25, y - s * 1.22, s * 0.5, s * 0.36);   // cap
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill();
+  ctx.strokeStyle = c === SNOW ? BERRY : SNOW; ctx.lineWidth = s * 0.14; ctx.beginPath(); ctx.moveTo(x - s * 0.93, y - s * 0.2); ctx.quadraticCurveTo(x, y + s * 0.3, x + s * 0.93, y - s * 0.2); ctx.stroke();   // painted band
+}
+function coal(x, y, s) {
+  ctx.beginPath(); [[-1, 0.4], [-0.7, -0.4], [-0.05, -0.8], [0.65, -0.55], [1, 0.15], [0.7, 0.8], [-0.4, 0.9]].forEach(([u, v], i) => ctx[i ? "lineTo" : "moveTo"](x + u * s, y + v * s)); ctx.closePath();
+  ctx.fillStyle = NIGHT; ctx.fill(); ctx.strokeStyle = SNOW; ctx.lineWidth = s * 0.08; ctx.lineJoin = "round"; ctx.stroke();
+}
+
+const SLICE_SECS = 40, SIMON_STEPS = 10, WALLS = 6;
+const wallCanvas = document.createElement("canvas");
+const wallPts = (did, part) => (did ? 100 + 10 * Math.round(5 * Math.min(1, part)) : 0);   // part = how much of the time you were in the pose
+const HOLE_ROOM = 1.15;   // calibration knob: how much bigger than your body the hole is
+function wallHole(p, r) {   // follows the player, smoothly
+  if (!p.lms) return p.hole;
+  const at = (i, j) => { const [a, b] = [i, j].map(n => toScreen(r, ...uv(p.lms[n]))); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1])]; };
+  const sh = at(11, 12), hip = at(23, 24), body = Math.max(sh[2] / 0.5, Math.hypot(sh[0] - hip[0], sh[1] - hip[1]) / 0.6, H * 0.15);
+  const to = { x: (sh[0] + hip[0]) / 2, y: sh[1] + body * 0.5, s: body * HOLE_ROOM }, h = p.hole || to, f = 0.2;
+  return { x: h.x + (to.x - h.x) * f, y: h.y + (to.y - h.y) * f, s: h.s + (to.s - h.s) * f };
+}
+const PLAY = {
+  // baubles fly up from below: touch them with a hand to smash them (+10), coal costs points (−15)
+  slice: {
+    start() { state.items = []; state.fx = []; state.spawn = 0; state.tick = null; setPhase("play"); },
+    hud: () => `Nog ${Math.max(0, Math.ceil(SLICE_SECS - (now() - state.t0)))} s`,
+    update(t) {
+      const dt = Math.min(0.1, now() - (state.tick ?? now())), r = videoRect();
+      state.tick = now();
+      if (t < SLICE_SECS - 2 && (state.spawn -= dt) <= 0) {   // faster and faster
+        state.spawn = 0.6 - 0.3 * t / SLICE_SECS;
+        state.items.push({ x: W * (0.12 + Math.random() * 0.76), y: H + 40, vx: (Math.random() - 0.5) * W * 0.12, vy: -H * (0.95 + Math.random() * 0.3),
+          coal: Math.random() < 0.18, c: oneOf([BERRY, BRASS, SNOW, "#bfe3ea"]), s: H * 0.055 });
+      }
+      for (const it of state.items) { it.vy += H * 0.9 * dt; it.x += it.vx * dt; it.y += it.vy * dt; }
+      for (const p of state.players) {
+        if (!p.lms) continue;
+        for (const w of [15, 16]) {
+          if ((p.lms[w].visibility ?? 1) < 0.4) continue;
+          const [hx, hy] = toScreen(r, ...uv(p.lms[w]));
+          for (const it of state.items) {
+            if (it.hit || Math.hypot(it.x - hx, it.y - hy) > it.s + H * 0.05) continue;
+            it.hit = true;
+            const g = it.coal ? -15 : 10;
+            p.score = Math.max(0, p.score + g);
+            state.fx.push({ x: it.x, y: it.y, t: now(), txt: g > 0 ? `+${g}` : String(g), c: it.coal ? BERRY : p.color, col: it.c, coal: it.coal });
+            it.coal ? beep(160, 0.25, "sawtooth", 0.18) : beep(900 + Math.random() * 500, 0.06, "triangle", 0.15);
+          }
+        }
+      }
+      state.items = state.items.filter(it => !it.hit && it.y < H + 80);
+      state.fx = state.fx.filter(f => now() - f.t < 0.7);
+      if (t >= SLICE_SECS) { setPhase("end"); fanfare(); }
+    },
+    draw() {
+      for (const it of state.items) {
+        if (it.coal) coal(it.x, it.y, it.s); else bauble(it.x, it.y, it.s, it.c);
+      }
+      for (const f of state.fx) {
+        const k = (now() - f.t) / 0.7;
+        if (!f.coal) for (let j = 0; j < 7; j++) {   // shards fly apart
+          const a = j * 0.9;
+          ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * k * H * 0.12, f.y + Math.sin(a) * k * H * 0.12, H * 0.014 * Math.max(0, 1 - k), 0, 7); ctx.fill();
+        }
+        label(f.txt, f.x, f.y - k * H * 0.08, f.c, H * 0.055);
+      }
+      if (now() - state.t0 < 2) bigText("Mep de kerstballen kapot!", H * 0.2, 0.06);
+    },
+  },
+  // "De Kerstman zegt: …" = do it (+100); without "De Kerstman zegt" = don't (+50), doing it anyway = −50
+  simon: {
+    rounds: SIMON_STEPS,
+    start() { state.round = 0; state.cmd = null; PLAY.simon.next(); },
+    next() {
+      state.cmd = { pose: nextPose(), santa: Math.random() < 0.65, dur: Math.max(2.6, 4 - state.round * 0.15) };
+      state.verdict = null; setPhase("play");
+      beep(state.cmd.santa ? 784 : 523, 0.18, "triangle", 0.2);
+    },
+    update(t) {
+      const c = state.cmd;
+      if (!state.verdict && t >= c.dur) {
+        judge(did => (c.santa ? (did ? [100, "Goed! ✓"] : [0, "Te laat!"]) : did ? [-50, "Erin getrapt!"] : [50, "Slim! ✓"]));
+        ding();
+      }
+      if (t >= c.dur + 1.8) {
+        state.round++;
+        if (state.round >= SIMON_STEPS) { setPhase("end"); fanfare(); } else PLAY.simon.next();
+      }
+    },
+    draw(r, t) {
+      const c = state.cmd, name = POSES[c.pose];
+      shade(0.15);
+      bigText(c.santa ? `De Kerstman zegt: ${name}!` : `${name}!`, H * 0.14, 0.065, c.santa ? BRASS : SNOW);
+      figure(c.pose, W - H * 0.16, H * 0.36, H * 0.1, SNOW, H * 0.022);   // the pose as a picture too
+      if (!state.verdict) {
+        ctx.fillStyle = "#5a2a30"; roundRect(W * 0.3, H * 0.22, W * 0.4, 12, 4); ctx.fill();
+        ctx.fillStyle = SNOW; roundRect(W * 0.3, H * 0.22, W * 0.4 * Math.max(0, 1 - t / c.dur), 12, 4); ctx.fill();
+      }
+      verdictLabels(r);
+    },
+  },
+  // a wall comes at you with a hole for every player, where they stand and a bit roomier than their body:
+  // be in that pose when it arrives (+100, and up to +50 for how long you were already in it)
+  wall: {
+    rounds: WALLS,
+    start() { state.round = 0; state.cmd = null; PLAY.wall.next(); },
+    next() { state.cmd = { pose: nextPose(), dur: Math.max(3, 5 - state.round * 0.4), held: new Map(), last: 0 }; state.verdict = null; setPhase("play"); },
+    update(t) {
+      const c = state.cmd;
+      if (!state.verdict) {
+        for (const p of state.players) if (doing(c.pose, p.lms)) c.held.set(p, (c.held.get(p) || 0) + t - c.last);
+        c.last = t;
+      }
+      if (!state.verdict && t >= c.dur) { judge((did, p) => { const g = wallPts(did, (c.held.get(p) || 0) / c.dur); return [g, did ? `Erdoor! +${g}` : "BOEM!"]; }); thud(); }
+      if (t >= state.cmd.dur + 2) {
+        state.round++;
+        if (state.round >= WALLS) { setPhase("end"); fanfare(); } else PLAY.wall.next();
+      }
+    },
+    draw(r, t) {
+      const c = state.cmd, k = Math.min(1, t / c.dur), z = 0.25 + 0.75 * k * k;
+      const cv = wallCanvas, main = ctx;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      ctx = cv.getContext("2d");   // figure() draws on ctx: the wall is made apart, so its holes show the camera
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#a84a32"; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#5c2118"; ctx.lineWidth = H * 0.012; ctx.beginPath();
+      for (let row = 0; row < 8; row++) {   // bricks
+        ctx.moveTo(0, row * H / 8); ctx.lineTo(W, row * H / 8);
+        for (let x = row % 2 ? 0.2 * H : 0; x < W; x += 0.4 * H) { ctx.moveTo(x, row * H / 8); ctx.lineTo(x, (row + 1) * H / 8); }
+      }
+      ctx.stroke();
+      const holes = state.players.filter(p => p.lms || p.hole).map(p => [p, (p.hole = wallHole(p, r))]);
+      const cut = (h, color, lw) => { figure(c.pose, h.x, h.y, h.s, color, h.s * lw); ctx.beginPath(); ctx.arc(h.x, h.y - 0.78 * h.s, h.s * (0.12 + lw / 2), 0, 7); ctx.fill();
+        ctx.beginPath(); for (const [u, v] of [[-0.25, -0.5], [0.25, -0.5], [0.2, 0.2], [-0.2, 0.2]]) ctx.lineTo(h.x + u * h.s, h.y + v * h.s); ctx.closePath(); ctx.fill(); ctx.stroke(); };   // room for the belly
+      for (const [p, h] of holes) cut(h, p.color, 0.42);   // an edge in the player's own color…
+      ctx.globalCompositeOperation = "destination-out";
+      for (const [, h] of holes) cut(h, "#000", 0.34);     // …and the opening
+      ctx = main;
+      ctx.globalAlpha = state.verdict ? 0.35 : 0.85;   // after the hit you see through it: who made it?
+      ctx.drawImage(cv, W / 2 * (1 - z), H / 2 * (1 - z), W * z, H * z);
+      ctx.globalAlpha = 1;
+      bigText(POSES[c.pose], H * 0.17, 0.06);
+      verdictLabels(r);
+    },
+  },
+};
+
+// ---------- main loop ----------
+let loopId = 0;
+function loop(id) {
+  if (id !== loopId) return;   // a newer loop (or the menu) took over
+  requestAnimationFrame(() => loop(id));
+  if (!inFlight && video.readyState >= 2 && video.currentTime !== lastVideoTime) {   // results arrive in onPoses()
+    lastVideoTime = video.currentTime;
+    inFlight = true;
+    createImageBitmap(video).then(b => pose.send(b, performance.now())).catch(() => (inFlight = false));
+  }
+  update();
+  draw();
+}
+
+function update() {
+  const t = now() - state.t0, ph = state.phase;
+  if (state.party && ((ph === "end" && t > 5) || (ph === "lobby" && t > 60))) {
+    finishCam();   // round over, or nobody stood up: back to the party
+  } else if (ph === "lobby" || (ph === "end" && !state.party)) {
+    const minT = ph === "end" ? 3 : 0;
+    const up = poses.filter(handsUp).length;
+    const raised = up && up * 2 >= poses.length && t > minT;   // half or more: someone on the couch can't block the start
+    if (!raised) state.raiseSince = 0;
+    else if (!state.raiseSince || up > state.raisedN) state.raiseSince = now();   // someone joins in: wait for them too
+    else if (now() - state.raiseSince > 1) startGame();
+    state.raisedN = up;
+  } else if (ph === "claim") {
+    if (t >= 25) endClaim();
+  } else if (ph === "photo") {
+    if (t >= 3.2) setPhase("countdown");
+  } else if (ph === "countdown") {
+    const n = Math.ceil(3 - t);
+    if (n !== state.lastBeep) { state.lastBeep = n; beep(n > 0 ? 600 : 950, 0.15); }
+    if (t >= 3.6) { state.lastBeep = null; if (PLAY[state.game]) PLAY[state.game].start(); else if (state.game === "freeze") light("green"); else { newZones(); setPhase("warn"); } }
+  } else if (ph === "warn") {
+    const wt = warnTime(state.round), n = Math.ceil(wt - t);
+    if (n !== state.lastBeep && n > 0) { state.lastBeep = n; beep(500 + (3 - n) * 120, 0.1); }
+    if (t >= wt) { impact(); setPhase("impact"); }
+  } else if (ph === "impact") {
+    if (t >= 2.4) {
+      state.round++;
+      state.snap = null;
+      if (state.round >= ROUNDS) {
+        setPhase("end"); fanfare();
+      }
+      else { newZones(); setPhase("warn"); state.lastBeep = null; }
+    }
+  } else if (ph === "green" || ph === "red") {
+    updateFreeze(t, ph);
+  } else if (ph === "play") {
+    PLAY[state.game].update(t);
+  }
+  for (const p of state.players) p.shown += (p.score - p.shown) * 0.12;
+}
+
+// ---------- drawing ----------
+function draw() {
+  const r = videoRect(), t = now() - state.t0, ph = state.phase;
+  ctx.save();
+  ctx.translate(W, 0); ctx.scale(-1, 1);       // mirror like a real mirror
+  ctx.drawImage(video, r.x, r.y, r.w, r.h);
+  ctx.restore();
+
+  if (ph === "impact" && state.snap) return drawImpact(r, t);
+
+  if (ph === "warn") drawZones(r, Math.ceil(warnTime(state.round) - t));
+  drawBodies(r);
+
+  if (ph === "lobby") {
+    shade(0.35);
+    bigText(poses.length ? `${poses.length} speler${poses.length > 1 ? "s" : ""} gevonden` : "Ga in beeld staan", H * 0.4, 0.075);
+    bigText(`${CAM[state.game].title} · iedereen handen omhoog om te starten`, H * 0.52, 0.045);
+    bigText(online().length ? "Daarna kies je op je telefoon welke kleur jij bent" : "Dan maken we een foto van jullie", H * 0.6, 0.036);
+    if (state.party && t > 30) bigText(`Niemand in beeld? Over ${Math.ceil(60 - t)} s gaan we verder`, H * 0.7, 0.032);
+    raiseBar(H * 0.65);
+  } else if (ph === "claim") {
+    shade(0.25);
+    bigText("Welke kleur ben jij?", H * 0.2, 0.08);
+    bigText(`Tik je kleur aan op je telefoon (${Math.ceil(25 - t)})`, H * 0.31, 0.045);
+  } else if (ph === "photo") {
+    drawPhoto(t);
+  } else if (ph === "countdown") {
+    const n = Math.ceil(3 - t);
+    pop(n > 0 ? String(n) : "GO!", t % 1, n > 0 ? SNOW : BRASS);
+  } else if (ph === "green" || ph === "red") {
+    drawLight(r, t, ph);
+  } else if (ph === "play") {
+    PLAY[state.game].draw(r, t);
+  } else if (ph === "end") {
+    drawEnd();
+    if (t > 3 && !state.party) raiseBar(H * 0.97);
+  }
+  drawHud();
+}
+
+function drawBodies(r) {
+  const list = state.players.length ? state.players : poses.map(l => ({ lms: l, color: SNOW, name: "" }));
+  for (const p of list) {
+    if (!p.lms) continue;
+    const pts = smooth(p);
+    ctx.fillStyle = p.color;
+    for (const i of KP) {
+      const [x, y] = toScreen(r, ...pts[i]);
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+    }
+    if (p.name) {
+      const [x, y] = toScreen(r, ...pts[0]);
+      label(p.name, x, y - H * 0.09, p.color, H * 0.035);
+    }
+  }
+}
+
+function drawZones(r, n) {
+  for (const z of state.zones) {
+    const [x, y] = toScreen(r, z.u, z.v), w = z.w * r.w, h = z.h * r.h, m = Math.min(w, h) * 0.06;
+    ctx.fillStyle = "rgba(207,35,53,0.42)";
+    roundRect(x + m, y + m, w - 2 * m, h - 2 * m, m * 1.5); ctx.fill();
+    ctx.lineWidth = m * 0.6; ctx.strokeStyle = BERRY; ctx.stroke();
+    // the X
+    const s = Math.min(w, h) * 0.22, cx = x + w / 2, cy = y + h / 2;
+    ctx.lineCap = "round"; ctx.lineWidth = s * 0.35; ctx.strokeStyle = SNOW;
+    ctx.beginPath(); ctx.moveTo(cx - s, cy - s); ctx.lineTo(cx + s, cy + s); ctx.moveTo(cx + s, cy - s); ctx.lineTo(cx - s, cy + s); ctx.stroke();
+  }
+  pop(String(Math.max(1, n)), (now() - state.t0) % 1, SNOW, 0.22);
+}
+
+function drawImpact(r, t) {
+  shade(0.55);
+  const k = Math.min(1, t / 0.25), s = 1 - 0.28 * easeOut(k);
+  ctx.save();
+  ctx.translate(W / 2, H / 2); ctx.rotate(-0.03 * k); ctx.scale(s, s);
+  const b = 14;
+  ctx.fillStyle = SNOW; ctx.fillRect(-W / 2 - b, -H / 2 - b, W + 2 * b, H + 2 * b);
+  ctx.drawImage(state.snap, -W / 2, -H / 2, W, H);
+  // impact blocks
+  ctx.translate(-W / 2, -H / 2);
+  for (const z of state.zones) {
+    const [x, y] = toScreen(r, z.u, z.v), w = z.w * r.w, h = z.h * r.h;
+    ctx.fillStyle = "rgba(207,35,53,0.22)"; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = BERRY; ctx.lineWidth = 5; ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+  }
+  for (const res of state.results) {
+    const [x] = toScreen(r, res.at ?? 0.5, 0), k = Math.min(1, t * 3);
+    drawHead(res.p, x, H * 0.72, H * 0.17 * k);
+    label(res.at == null ? "?" : String(res.pts), x, H * 0.9, res.p.color, H * 0.09 * Math.min(1, t * 3));
+  }
+  ctx.restore();
+  drawHud();
+}
+
+function drawHud() {
+  if (!state.players.length) return;
+  const q = H / 720, n = state.players.length, gap = 10 * q, w = Math.min(165 * q, (W - 260 * q) / n - gap);   // room for "Ronde 1/8" on the left
+  let x = W / 2 - (n * w + (n - 1) * gap) / 2;
+  ctx.textBaseline = "middle";
+  for (const p of state.players) {
+    ctx.fillStyle = p.color;
+    roundRect(x, 12 * q, w, 52 * q, 10 * q); ctx.fill();
+    drawHead(p, x + 28 * q, 38 * q, 40 * q);
+    ctx.fillStyle = NIGHT; ctx.font = `700 ${30 * q}px ${FONT}`; ctx.textAlign = "center";
+    ctx.fillText(Math.round(p.shown), x + 52 * q + (w - 52 * q) / 2, 39 * q);
+    x += w + gap;
+  }
+  if (state.phase !== "lobby" && state.phase !== "end") {
+    const G = PLAY[state.game], R = G ? G.rounds : state.game === "freeze" ? FREEZE_ROUNDS : ROUNDS;
+    label(R ? `Ronde ${Math.min(state.round + 1, R)}/${R}` : G.hud(), 76 * q, 38 * q, NIGHT, 20 * q);
+  }
+}
+
+function drawPhoto(t) {
+  shade(0.6);
+  bigText("Daar zijn jullie!", H * 0.2, 0.08);
+  const n = state.players.length, s = Math.min(H * 0.34, W * 0.75 / n), gap = s * 0.25;
+  state.players.forEach((p, i) => {
+    const k = Math.min(1, Math.max(0, (t - 0.35 - i * 0.2) * 3));
+    if (!k) return;
+    const x = W / 2 + (i - (n - 1) / 2) * (s + gap), y = H * 0.52;
+    drawHead(p, x, y, s * easeOut(k));
+    label(p.name, x, y + s * 0.64, p.color, H * 0.045 * k);
+  });
+  ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - t * 2.5)})`; ctx.fillRect(0, 0, W, H);   // camera flash
+}
+
+function drawEnd() {
+  shade(0.7);
+  const ranked = [...state.players].sort((a, b) => b.score - a.score);
+  const tie = ranked.length > 1 && Math.round(ranked[0].score) === Math.round(ranked[1].score);
+  if (!tie) drawHead(ranked[0], W / 2, H * 0.25, H * 0.2);
+  bigText(tie ? "Gelijkspel!" : `${ranked[0].name} wint!`, H * (tie ? 0.3 : 0.44), 0.11, tie ? SNOW : BRASS);
+  ranked.forEach((p, i) => bigText(`${i + 1}. ${p.name}  ${Math.round(p.score)}`, H * (0.56 + i * 0.062), 0.046, p.color));
+  if (now() - state.t0 > 3) bigText(state.party ? "Nu de stand…" : "Handen omhoog voor nog een potje", H * 0.93, 0.036);
+}
+
+// ---------- tiny drawing helpers ----------
+const easeOut = k => 1 - (1 - k) ** 3;
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function shade(a) { ctx.fillStyle = `rgba(42,15,20,${a})`; ctx.fillRect(0, 0, W, H); }
+function bigText(s, y, size, color = SNOW) {
+  ctx.font = `700 ${H * size}px ${FONT}`; ctx.lineJoin = "round"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = H * size * 0.12; ctx.strokeStyle = NIGHT; ctx.strokeText(s, W / 2, y);
+  ctx.fillStyle = color; ctx.fillText(s, W / 2, y);
+}
+function pop(s, k, color, size = 0.3) {
+  const sc = 1 + 0.4 * (1 - easeOut(Math.min(1, k * 3)));
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(sc, sc);
+  ctx.font = `700 ${H * size}px ${FONT}`; ctx.lineJoin = "round"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = H * size * 0.08; ctx.strokeStyle = NIGHT; ctx.strokeText(s, 0, 0);
+  ctx.fillStyle = color; ctx.fillText(s, 0, 0); ctx.restore();
+}
+function label(s, x, y, color, size) {
+  ctx.font = `700 ${size}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const w = ctx.measureText(s).width + size * 0.8;
+  ctx.fillStyle = color; roundRect(x - w / 2, y - size * 0.65, w, size * 1.3, size * 0.25); ctx.fill();
+  ctx.fillStyle = color === BERRY || color === NIGHT ? SNOW : NIGHT; ctx.fillText(s, x, y);
+}
+function raiseBar(y) {
+  if (!state.raiseSince) return;
+  const k = Math.min(1, now() - state.raiseSince);
+  ctx.fillStyle = "#5a2a30"; roundRect(W * 0.3, y, W * 0.4, 14, 4); ctx.fill();
+  ctx.fillStyle = GREEN; roundRect(W * 0.3, y, W * 0.4 * k, 14, 4); ctx.fill();
+}
+
+// ---------- sound (WebAudio blips, no files) ----------
+let ac;
+function audio() { ac ??= new AudioContext(); ac.resume(); }
+const tune = name => playTune(ac, name);
+const musicLabel = () => `${icon("music")}Muziek ${musicOn() ? "aan" : "uit"}`;
+function flipMusic() { toggleMusic(); document.querySelectorAll("#musicBtn,.music").forEach(b => (b.innerHTML = musicLabel())); }
+$("musicBtn").innerHTML = musicLabel(); $("musicBtn").onclick = flipMusic;
+function beep(f, d, type = "square", vol = 0.15) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+}
+function thud() {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sawtooth"; o.frequency.setValueAtTime(180, ac.currentTime); o.frequency.exponentialRampToValueAtTime(40, ac.currentTime + 0.4);
+  g.gain.setValueAtTime(0.4, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.45);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.45);
+}
+const shutter = () => { beep(2200, 0.04, "square", 0.2); setTimeout(() => beep(1400, 0.07, "square", 0.15), 60); };
+const ding = () => beep(1320, 0.25, "triangle", 0.2);
+const jingle = () => [659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659]
+  .forEach((f, i) => f && setTimeout(() => beep(f, i === 12 ? 0.5 : 0.16, "triangle", 0.18), i * 150));
+const fanfare = () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.25, "triangle", 0.2), i * 140));
+</script>
+</body>
+</html>

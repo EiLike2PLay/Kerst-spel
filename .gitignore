@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.impeccable/
+cert/
+chk-*.mjs
+# persoonlijke foto, zie README
+src/nhi.js

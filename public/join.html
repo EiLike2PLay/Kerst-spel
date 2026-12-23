@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#a81f2b">
+<title>Meedoen · Kerstspellen</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 0 60 60'%3E%3Cpath fill='%2314532f' d='M20 2 29 18H24.5L33 33H27.5L37 50H22.5V58H17.5V50H3L12.5 33H7L15.5 18H11z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  [hidden]{display:none!important}
+  :root{--night:#2a0f14;--wool:#a81f2b;--wool-2:#8a1722;--snow:#fff4e2;--mute:#f6cfc4;--spruce:#14532f;--brass:#ffc53d;--sky:#bfe3ea;
+    --good:#8fe0ac;--bad:#ff9d94;--me:#ffc53d;--bg:var(--wool);--r:12px;--side:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));
+    --head:"Bricolage Grotesque","Familjen Grotesk",system-ui,sans-serif;color-scheme:dark;accent-color:var(--brass);background:var(--bg)}
+  /* the whole screen says how it went; the Snelste vinger button gets a dark surround so red and green can't be missed */
+  :root:has(#s-msg.on[data-tone=good]){--bg:var(--spruce)}
+  :root:has(#s-msg.on[data-tone=bad]),:root:has(#s-q.on .opts.big:not([hidden])),:root:has(#s-glass.on){--bg:var(--night)}
+  *{box-sizing:border-box}
+  ::selection{background:var(--brass);color:var(--night)}
+  html,body{margin:0;min-height:100%;font-family:"Familjen Grotesk",system-ui,sans-serif;font-size:17px;line-height:1.35;color:var(--snow);
+    -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+  main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;padding:calc(48px + env(safe-area-inset-top)) var(--side) 0}
+  section{display:none;width:100%;max-width:440px;flex:1 0 auto;flex-direction:column;gap:16px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  section.on{display:flex;animation:in .2s ease-out}
+  @keyframes in{from{opacity:0}}
+  h1,h2,p{margin:0}
+  h1,h2{font-family:var(--head);text-wrap:balance}
+  h1{font-size:46px;font-weight:800;line-height:1;letter-spacing:-.035em}
+  h2{font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+  h2.long{font-family:inherit;font-size:20px;font-weight:600;line-height:1.3;letter-spacing:0;text-wrap:pretty}
+  p{color:var(--mute)}
+  svg.i{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+  input[type=text],input[inputmode]{width:100%;min-width:0;font:inherit;font-weight:600;font-size:22px;color:var(--snow);caret-color:var(--brass);
+    background:var(--wool-2);border:2px solid var(--mute);border-radius:var(--r);padding:0 16px;height:54px}
+  ::placeholder{color:var(--mute);opacity:1;font-weight:400}
+  :focus{outline:none}
+  :focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+  button{font:inherit;font-weight:700;font-size:20px;line-height:1.2;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;padding:12px 18px;
+    border:0;border-radius:var(--r);color:var(--night);background:var(--snow);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .1s ease-out}
+  button:active:not(:disabled){transform:scale(.97);filter:brightness(.84)}
+  button.alt{color:var(--snow);background:none;border:2px solid var(--mute);font-size:17px;font-weight:600;min-height:50px}
+  button.alt:active{background:var(--wool-2)}
+  button:disabled{background:var(--wool-2);color:var(--mute);cursor:default}
+
+  #net{position:absolute;z-index:1;top:calc(10px + env(safe-area-inset-top));right:var(--side);padding:4px 0;font-size:14px;line-height:20px;color:var(--mute)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:7px;vertical-align:1px}
+  #net.off{padding:4px 10px;border-radius:var(--r);background:var(--night);color:var(--snow)}
+  .off .dot{background:var(--brass)}
+
+  /* join + wait */
+  .face{width:96px;height:96px;flex:none;border-radius:50%;background:var(--wool-2) center/cover;display:grid;place-items:center;font-size:30px;overflow:hidden}
+  #photoBtn{justify-content:flex-start;gap:16px;padding:0;min-height:0;color:var(--snow);background:none;text-align:left;font-size:17px;font-weight:600;border-radius:60px var(--r) var(--r) 60px}
+  #face{border:3px solid var(--snow)}
+  .field{display:grid;gap:6px}
+  label,.lbl{font-weight:600;font-size:16px}
+  .lbl{font-family:var(--head);font-weight:700;font-size:22px;line-height:1.2;letter-spacing:-.015em}
+  #code{letter-spacing:.24em;text-transform:uppercase}
+  #guests{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .guest{color:var(--snow);background:var(--wool-2);border:2px solid var(--mute);min-height:50px;padding:6px 4px;font-size:17px;overflow-wrap:anywhere}
+  .guest[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:var(--night)}
+  .guest:disabled{background:none;border:2px dashed #c9444d;color:var(--mute);font-weight:400;text-decoration:line-through}
+  .err{color:var(--snow);font-weight:600;border-radius:var(--r)}
+  .err:not(:empty){background:var(--night);padding:10px 14px}
+  #s-wait{align-items:center;justify-content:center;text-align:center;gap:8px}
+  #meFace{width:176px;height:176px;border:10px solid var(--me);background-color:var(--me);color:var(--night);font-size:72px;margin-bottom:16px;box-shadow:0 0 0 6px var(--snow)}
+  #meName{font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.035em}
+  #waitTxt{font-size:19px}
+  #editBtn{width:auto}
+  #newPhoto{width:auto;margin-top:18px}
+  #shot{width:min(100%,420px);max-width:none;box-sizing:border-box;border:0;border-radius:var(--r);padding:22px;color:var(--snow);background:var(--wool);text-align:center}
+  #shot[open]{display:grid;gap:14px;justify-items:center} #shot::backdrop{background:rgba(42,15,20,.85)}
+  #shotFace{width:min(68vw,38svh);height:min(68vw,38svh);border:6px solid var(--snow)}
+  /* knitted hem: drawn by knit() below, --kw = width of one repeat (44 stitches) */
+  .knit{--kw:264px;display:none;flex:none;align-self:stretch;margin:0 calc(-1*var(--side));height:calc(var(--kw)*.5755 + env(safe-area-inset-bottom));
+    background:var(--knit) 50% 0/var(--kw) auto repeat-x}
+  main:has(#s-join.on) .knit,main:has(#s-wait.on) .knit{display:block}
+  main:has(#s-wait.on) .knit{--kw:352px}
+
+  /* answers: question on top, tiles in thumb reach */
+  .chip{position:absolute;top:calc(14px + env(safe-area-inset-top));max-width:calc(100% - 150px);font-size:15px;line-height:20px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #qText{white-space:pre-line}
+  #qText.sum{font-size:24px}
+  .sum span{display:block;margin-bottom:8px;font-size:clamp(34px,11vw,48px);font-weight:800;line-height:1.1;letter-spacing:-.03em}
+  .opts{display:grid;grid-auto-rows:minmax(64px,1fr);gap:10px;margin-top:auto;min-height:56svh}
+  .opts.two{min-height:42svh}
+  .opts.many{grid-template-columns:1fr 1fr}
+  .opts.many .opt:last-child:nth-child(odd){grid-column:1/-1}
+  .opt{height:100%;justify-content:flex-start;gap:14px;padding:10px 14px;border:3px solid var(--snow);font-size:20px;text-align:left;-webkit-hyphens:auto;hyphens:auto}
+  .opt span{min-width:0;overflow-wrap:anywhere}
+  .opt b{font-size:24px;font-weight:400;flex:none;width:26px;text-align:center}
+  .many .opt{gap:9px;padding:6px 8px;font-size:17px}
+  .many .opt b{font-size:18px;width:18px}
+  .many .opt.gift{font-size:30px;gap:12px;padding:8px 14px}
+  .opts.claim .opt{justify-content:center;text-align:center;font-size:22px}
+  .opts.big{min-height:60svh;grid-template-columns:1fr}
+  .big .opt{flex-direction:column;justify-content:center;text-align:center;font-family:var(--head);font-size:40px;font-weight:800;letter-spacing:-.03em;gap:18px}
+  .big .opt svg{font-size:64px}
+  .num{display:grid;grid-template-columns:1fr auto;gap:12px}
+  .num input{height:66px;font-size:30px;font-variant-numeric:tabular-nums}
+  .num input::placeholder{font-size:22px}
+  #signBtn{width:112px;text-wrap:balance;height:66px;padding:4px 14px;line-height:1.15}
+  #numBtn{grid-column:1/-1;min-height:64px;font-size:22px}
+  .num input:has(+[hidden]){grid-column:1/-1}
+  #map{flex:1 1 auto;min-height:46svh;border:3px solid var(--snow);border-radius:var(--r);background:#7bafd4;font-family:inherit}
+  .pin svg{display:block;width:40px;height:40px}
+
+  #qImg{display:block;margin:0 auto;height:min(34svh,300px);border-radius:var(--r);background:#fff4e2} #qImg[hidden]{display:none}
+  #picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:auto 0}
+  #picks:has(:nth-child(13)) button{min-height:44px;padding:4px;font-size:15px} #pickBtn{position:sticky;bottom:8px;flex:none}
+  #pad{display:block;margin:auto;width:min(100%,58svh);aspect-ratio:1;border-radius:var(--r);background:#fff4e2;touch-action:none;cursor:crosshair}
+  #pens{display:grid;grid-template-columns:repeat(4,1fr) 1.6fr;gap:8px}
+  #pens button{min-height:48px;padding:4px;font-size:16px} #pens .pen{border:3px solid var(--mute)} #pens .pen[aria-pressed=true]{border-color:var(--brass);outline:3px solid var(--brass)}
+
+  /* Op de schaal: the same bar to look at (writer) and to slide (the others) */
+  .scale{display:grid;gap:8px} .scale .ends{display:flex;justify-content:space-between;gap:16px;font-weight:700;font-size:20px;line-height:1.15} .scale .ends b:last-child{text-align:right}
+  .scale input{-webkit-appearance:none;appearance:none;width:100%;height:64px;margin:0;background:linear-gradient(var(--snow),var(--snow)) 50% 50%/100% 8px no-repeat;touch-action:none;opacity:1}
+  .scale input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:60px;border-radius:8px;border:3px solid var(--night);background:var(--brass)}
+  .scale input::-moz-range-thumb{width:20px;height:54px;border-radius:8px;border:3px solid var(--night);background:var(--brass)}
+  #s-slide .scale{margin:auto 0}
+  /* Woordrace */
+  #rows{display:grid;gap:5px;justify-content:center} #rows div{display:flex;gap:5px}
+  #rows i{display:grid;place-items:center;width:min(12vw,5svh);aspect-ratio:1;border-radius:6px;border:2px solid var(--mute);font:800 22px/1 var(--head)} #rows .g{background:#1c8a50;border-color:var(--snow)} #rows .b{background:var(--brass);border-color:var(--brass);color:var(--night)} #rows .x{background:var(--wool-2)}
+  .word input{text-transform:uppercase;letter-spacing:.2em} .word input::placeholder{text-transform:none;letter-spacing:0}
+  /* Op volgorde */
+  #picks.order{grid-template-columns:1fr} #picks.order button{justify-content:flex-start;text-align:left;padding:8px 12px} #picks.order button::before{content:attr(data-n);flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid currentColor;font-weight:800}
+  /* Glas vol glühwein */
+  #s-glass{align-items:center;text-align:center} #glassCat{left:var(--side)} #glass{position:relative;flex:1;min-height:40svh;width:min(62vw,260px);border:6px solid var(--snow);border-top:0;border-radius:0 0 36px 36px;overflow:hidden} #glass i{position:absolute;left:-30%;right:-30%;bottom:-70px;height:92%;background:#d8323c;border-top:8px solid #ff8a7a;transition:height .2s,transform .12s} #glassTxt{font:800 30px/1.1 var(--head)}
+
+  /* messages + results */
+  #s-msg{align-items:center;justify-content:center;text-align:center;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  #msgIcon{font-size:76px;line-height:0;color:var(--snow)}
+  #s-msg[data-tone=good] #msgIcon{color:var(--good)}
+  #s-msg[data-tone=bad] #msgIcon{color:var(--bad)}
+  #msgTitle{font-size:38px;font-weight:800;line-height:1.08;letter-spacing:-.03em}
+  #msgText{font-size:20px;overflow-wrap:anywhere;max-width:32ch}
+  .pts{color:var(--brass);font-weight:700;font-variant-numeric:tabular-nums}
+  #msgTitle .pts{display:block;font-size:96px;font-weight:800;line-height:1.05;letter-spacing:-.04em}
+  #msgBtn{width:auto;margin-top:8px}
+
+  @media (max-height:700px){
+    section{gap:12px} h1{font-size:40px} h2{font-size:24px} h2.long{font-size:18px} #qText.sum{font-size:21px}
+    .face{width:76px;height:76px} #meFace{width:148px;height:148px}
+    #s-join:has(#guestBox:not([hidden])) .face{width:56px;height:56px;font-size:22px}
+    #s-join input[type=text]{height:50px}
+    .knit{--kw:198px} main:has(#s-wait.on) .knit{--kw:264px}
+  }
+  @media (max-width:375px){ .many .opt:not(.gift){font-size:16px;gap:5px;padding:5px} .many .opt:not(.gift) b{width:16px} .guest{font-size:16px} }
+  /* code field, names and an error at once: the form needs the room */
+  @media (max-height:860px){ main:has(#guestBox:not([hidden])):has(.field:not([hidden])>#code) .knit{display:none!important} }
+  @media (max-height:560px){ .knit{display:none!important} }
+  @media (prefers-reduced-motion:reduce){ section.on{animation:none} button{transition:none} button:active:not(:disabled){transform:none} }
+</style>
+</head>
+<body>
+<span id="net" hidden><span class="dot"></span><span id="netTxt">verbonden</span></span>
+<main>
+  <section id="s-join">
+    <h1>Kerstspellen</h1>
+    <button id="photoBtn" type="button"><span id="face" class="face"></span><span id="photoHint">Tik om een selfie te maken</span></button>
+    <input id="photoIn" type="file" accept="image/*" capture="user" hidden>
+    <div class="field"><label for="code">Spelcode (staat op de tv)</label>
+    <input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></div>
+    <div class="field" id="guestBox" hidden><span class="lbl">Wie ben jij?</span><div id="guests"></div></div>
+    <div class="field"><label for="name" id="nameLbl">Jouw naam</label>
+    <input id="name" type="text" maxlength="14" autocomplete="nickname" placeholder="Naam"></div>
+    <button id="joinBtn">Meedoen</button>
+    <p id="joinErr" class="err" role="alert"></p>
+  </section>
+
+  <dialog id="shot"><span id="shotFace" class="face"></span><h2 id="shotTxt"></h2><button id="shotOk"></button><button id="shotAgain" class="alt"></button></dialog>
+
+  <section id="s-wait">
+    <span id="meFace" class="face"></span>
+    <h2 id="meName"></h2>
+    <p id="waitTxt">Je doet mee! Kijk naar de tv</p>
+    <button id="newPhoto">Nieuwe foto maken</button>
+    <button id="editBtn" class="alt"></button>
+  </section>
+
+  <section id="s-q">
+    <span class="chip" id="qCat"></span>
+    <h2 id="qText"></h2>
+    <img id="qImg" alt="Tekening" hidden>
+    <div id="qScale" class="scale" hidden><input type="range" min="0" max="100" disabled aria-label="Geheime plek"><div class="ends"><b></b><b></b></div></div>
+    <div id="rows" hidden></div>
+    <div id="opts" class="opts"></div>
+    <form id="numBox" class="num" action="#"><input id="numIn" inputmode="decimal" enterkeyhint="send" autocomplete="off" placeholder="Typ een getal" aria-labelledby="qText"><button id="signBtn" type="button" class="alt" hidden>± Plus of min</button><button id="numBtn">Verstuur</button></form>
+  </section>
+
+  <section id="s-pick">
+    <span class="chip" id="pickCat"></span>
+    <h2 id="pickText"></h2>
+    <div id="picks"></div>
+    <button id="pickBtn" disabled></button>
+  </section>
+
+  <section id="s-slide">
+    <span class="chip" id="slideCat"></span>
+    <h2 id="slideText"></h2>
+    <p>Waar past dit? Schuif naar de goede plek.</p>
+    <div id="slideBox" class="scale"><input id="slideIn" type="range" min="0" max="100" aria-label="Plek op de schaal"><div class="ends"><b></b><b></b></div></div>
+    <button id="slideBtn" disabled>Schuif eerst</button>
+  </section>
+
+  <section id="s-glass">
+    <span class="chip" id="glassCat"></span>
+    <div id="glass"><i></i></div>
+    <p id="glassTxt"></p>
+  </section>
+
+  <section id="s-draw">
+    <span class="chip" id="drawCat"></span>
+    <h2 id="drawText"></h2>
+    <canvas id="pad" width="480" height="480"></canvas>
+    <div id="pens"></div>
+    <button id="drawBtn" disabled>Verstuur tekening</button>
+  </section>
+
+  <section id="s-map">
+    <span class="chip" id="mapCat"></span>
+    <h2 id="mapText"></h2>
+    <div id="map"></div>
+    <button id="mapBtn" disabled>Tik op de kaart</button>
+  </section>
+
+  <section id="s-claim">
+    <h2>Welke kleur staat boven jouw hoofd op de tv?</h2>
+    <div id="claimOpts" class="opts claim"></div>
+  </section>
+
+  <section id="s-msg">
+    <div id="msgIcon"></div>
+    <h2 id="msgTitle"></h2>
+    <p id="msgText"></p>
+    <button id="msgBtn" class="alt" hidden></button>
+  </section>
+
+  <div class="knit" aria-hidden="true"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const OPT = [["▲", "#b92f28"], ["◆", "#2b5f8f"], ["●", "#8a6410"], ["■", "#2b7a4f"], ["★", "#6d4596"], ["♥", "#a34a1a"], ["✚", "#1d6e73"], ["⬟", "#59655f"]].map(([s, c]) => [s + "\uFE0E", c]);   // same as index.html; FE0E = never draw the symbol as an emoji
+const params = new URLSearchParams(location.search);
+const pid = localStorage.pid || (localStorage.pid = crypto.randomUUID());
+let code = (params.get("r") || localStorage.room || "").toUpperCase(), photo = "", ws, me = null, screen = null, answered = new Set(), retry = 0, shownQ = null, pending = null, lastAns = null;
+
+// ---------- icons (24 grid, drawn as strokes) ----------
+const ICON = {
+  tv: '<rect x="3" y="4.5" width="18" height="12.5" rx="1.5"/><path d="M8 20.5h8"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  trophy: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3 1.2 5 3.9 5M17 6h3.5c0 3-1.2 5-3.9 5M12 15v5M8 20h8"/>',
+  tree: '<path d="M12 2.5 16 9h-2l4 5.5h-2.5L19 19H5l3.5-4.5H6L10 9H8zM12 19v2.5"/>',
+  star: '<path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/>',
+  grinch: '<path d="M5.5 8.5 4 3l5 2.7a8 8 0 0 1 6 0L20 3l-1.5 5.5A8 8 0 1 1 5.5 8.5zM8.5 11l2 1M15.5 11l-2 1M8.5 15.5c2 2 5 2 7 0"/>',
+  spy: '<path d="M3 10.5h18M6 10.5 7.5 4.5c1.5-.8 3 .5 4.5.5s3-1.3 4.5-.5L18 10.5"/><circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M10.5 16c1-.7 2-.7 3 0"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>',
+  run: '<circle cx="15" cy="4.5" r="2"/><path d="m7 9.5 4-2 3 2-2.5 5 3.5 2.5v4M11.5 14.5 9 18l-4.5.5M14 9.5l1.5 2.5H19"/>',
+  ice: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8 20.2 7.2M9.5 4 12 6l2.5-2M9.5 20l2.5-2 2.5 2"/>',
+  santa: '<path d="M5 16C5.5 9 9.5 4 14.5 4c3 0 5 2 5.5 5M16 9.5 18.5 16"/><circle cx="20" cy="11.5" r="2"/><rect x="3" y="16" width="18" height="4.5" rx="1.5"/>',
+  wall: '<path d="M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15.5 5v4.7M6 9.7v4.6M12.5 9.7v4.6M18 9.7v4.6M9 14.3V19M15.5 14.3V19"/>',
+  gift: '<path d="M4.5 11.5h15V20h-15zM3 7.5h18v4H3zM12 7.5V20M12 7.5C9 7.5 7 6.5 7 5s3.5-2.5 5 2.5c1.5-5 5-4 5-2.5s-2 2.5-5 2.5z"/>',
+  tool: '<path d="M14.5 7.5a4.5 4.5 0 0 1 5.8-4.3L17.5 6l.5 2 2 .5 2.7-2.7A4.5 4.5 0 0 1 16.7 11.5L8 20.2a2.3 2.3 0 0 1-3.2-3.2l8.7-8.7" transform="translate(-1 .5)"/>',
+  camera: '<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.5-6 7.5-6s6.7 2 7.5 6"/>',
+  edit: '<path d="m4 20 1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5"/>',
+  check: '<path d="m4.5 12.5 5 5L19.5 7"/>',
+  cross: '<path d="m6 6 12 12M18 6 6 18"/>',
+  bars: '<path d="M3 20.5h18M6 17v-5M12 17V5M18 17V9"/>',
+  exit: '<path d="M10 4H4.5v16H10M9.5 12H20M16 8l4 4-4 4"/>',
+  hand: '<path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11 4.5a1.5 1.5 0 0 1 3 0V11 5.5a1.5 1.5 0 0 1 3 0V12 8.5a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-12 3.5L4 14a1.5 1.5 0 0 1 2.5-1.5z"/>',
+  music: '<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  tap: '<path d="M9 13V7.5a1.5 1.5 0 0 1 3 0V12l5 1a2.5 2.5 0 0 1 2 2.8l-.7 4.7h-7.5L6 15.5A1.5 1.5 0 0 1 8 13.3zM5.5 9a5 5 0 1 1 10 0"/>',
+};
+const svg = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const PIN = '<svg viewBox="0 0 24 24" fill="#a81f2b" stroke="#fff4e2" stroke-width="1.5"><path d="M12 22.5S4.5 15 4.5 9.5a7.5 7.5 0 0 1 15 0C19.5 15 12 22.5 12 22.5z"/><circle cx="12" cy="9.5" r="2.5" fill="#fff4e2"/></svg>';
+// the TV sends an emoji as icon: draw ours; anything unknown becomes the tv
+const EMO = { "📺": "tv", "👀": "eye", "🏆": "trophy", "👑": "trophy", "🥇": "trophy", "🎄": "tree", "★": "star", "⭐": "star", "🌟": "star", "😈": "grinch", "🕵": "spy", "🤫": "lock",
+  "🏃": "run", "🧊": "ice", "❄": "ice", "🎅": "santa", "🧱": "wall", "🎁": "gift", "🛠": "tool", "🔧": "tool", "📷": "camera", "📸": "camera" };
+const iconFor = v => { const k = String(v ?? "").replace(/\uFE0F/g, "").trim(); return Object.hasOwn(ICON, k) ? k : Object.hasOwn(EMO, k) ? EMO[k] : "tv"; };
+// titles from the TV may carry emoji; keep the text as it is when nothing else would be left
+const plain = t => { t = String(t ?? ""); return t.replace(/(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)[\p{Emoji_Modifier}\uFE0F]*(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, "").replace(/\s+/g, " ").trim() || t; };
+// text with the points in brass
+function withPts(el, t) {
+  el.textContent = "";
+  t.split(/(\+\d+|\d+(?= punten))/).forEach((x, i) => { const n = document.createElement("span"); n.textContent = x; if (i % 2) n.className = "pts"; if (x) el.append(n); });
+}
+// readable text on a colour chosen by the TV or a player
+const inkOn = hex => { const [r, g, b] = [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b > .19 ? "var(--night)" : "var(--snow)"; };
+
+const show = id => document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === id));
+const send = m => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+function msg(icon, title, text, btn, onBtn, tone = "") {
+  $("s-msg").dataset.tone = tone; $("msgIcon").innerHTML = svg(iconFor(icon));
+  if (tone) { withPts($("msgTitle"), plain(title)); withPts($("msgText"), plain(text)); }
+  else { $("msgTitle").textContent = plain(title); $("msgText").textContent = plain(text); }
+  $("msgBtn").hidden = !btn; $("msgBtn").textContent = btn || ""; $("msgBtn").onclick = onBtn;
+  show("s-msg");
+}
+function setFace(el, src, color) {
+  el.style.backgroundImage = src ? `url(${src})` : ""; el.innerHTML = src ? "" : svg(el.id === "face" ? "camera" : "person");
+  if (color) document.documentElement.style.setProperty("--me", color);
+}
+
+// ---------- knitted hem on the join and wait screen: one letter per stitch ----------
+const YARN = { ".": "#a81f2b", w: "#fff4e2", g: "#14532f", b: "#ffc53d", s: "#bfe3ea", r: "#c9444d" };
+const DEER = ["w.w.w..........", "w.w.w..........", ".www...........", "..w............", "wwww...........", "rwwww..........", "...ww........w.", "...wwwwwwwwww..", "...wwwwwwwwww..", "...wwwwwwwwww..", "...w.w....w.w..", "...w.w....w.w..", "...w.w....w.w.."];
+const FLAKE = ["...s.....s...", "...ss...ss...", "...sss.sss...", "sss.ss.ss.sss", ".sss.s.s.sss.", "..sss...sss..", "......b......", "..sss...sss..", ".sss.s.s.sss.", "sss.ss.ss.sss", "...sss.sss...", "...ss...ss...", "...s.....s..."];
+const TREE = [".....b.....", "....bbb....", ".....w.....", "....www....", "...wwwww...", "....www....", "...wwwww...", "..wwwwwww..", "...wwwww...", "..wwwwwww..", ".wwwwwwwww.", "wwwwwwwwwww", ".....b....."];
+function knit() {
+  const all = s => s.repeat(44 / s.length), zig = ["b...", ".b.b", "..b."].map(all), edge = [all("w"), all("g")];
+  const rows = [all("."), ...zig, all("."), ...edge, ...DEER.map((d, i) => (d + ".." + FLAKE[i] + ".." + TREE[i] + ".").replaceAll(".", "g")), ...edge.toReversed(), all("."), ...zig, all("."), all("w..."), all(".")];
+  const d = {};
+  rows.forEach((r, y) => [...r].forEach((c, x) => (d[c] = (d[c] || "") + `M${x * 10 + .4} ${y * 9}l4.6 4 4.6-4v8.2l-4.6 4-4.6-4z`)));
+  const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 ${rows.length * 9}"><path fill="#8a1722" d="M0 0h440v999H0z"/>${Object.keys(d).map(c => `<path fill="${YARN[c]}" d="${d[c]}"/>`).join("")}</svg>`;
+  document.documentElement.style.setProperty("--knit", `url("data:image/svg+xml,${encodeURIComponent(s)}")`);
+}
+knit();
+
+// ---------- connection ----------
+function connect() {
+  if (!/^[A-Z]{4}$/.test(code)) return show("s-join");
+  ws?.close();
+  const sock = ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${code}?role=player&id=${pid}`);
+  heard = Date.now();
+  sock.onopen = () => { retry = 0; heard = Date.now(); net(true); if (pending) send(pending); if (lastAns) send(lastAns); };
+  sock.onmessage = e => { heard = Date.now(); if (e.data !== "pong") try { onMsg(JSON.parse(e.data)); } catch {} };
+  sock.onclose = () => { if (sock !== ws) return; net(false); setTimeout(connect, Math.min(8000, 800 * 2 ** retry++)); };
+}
+// weak wifi can die without an error: no sign of life for 9 s = connect again
+let heard = 0;
+setInterval(() => {
+  if (!ws || ws.readyState === 3) return;   // closed: onclose is already retrying
+  if (Date.now() - heard > 9000) { net(false); connect(); } else if (ws.readyState === 1) ws.send("ping");
+}, 3000);
+// keep the phone awake while playing; when it slept anyway, reconnect at once instead of trusting a dead connection
+const stayAwake = () => navigator.wakeLock?.request("screen").catch(() => {});
+document.addEventListener("pointerdown", stayAwake, { once: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  stayAwake();
+  if (me && !$("s-join").classList.contains("on")) { retry = 0; connect(); }
+});
+function net(ok) { $("net").hidden = false; $("net").classList.toggle("off", !ok); $("netTxt").textContent = ok ? "verbonden" : "verbinden…"; }
+
+function onMsg(m) {
+  if (m.t === "face") { localStorage.joke = "on"; photo = m.photo; keepShot(); showShot(); }
+  else if (m.t === "guests") { guests = m; showGuests(); }
+  else if (m.t === "new") { me = null; fillJoin(); show("s-join"); }
+  else if (m.t === "you") {
+    me = m; localStorage.room = code; pending = null;
+    setFace($("meFace"), m.photo, m.color); $("meName").textContent = m.name;
+    if (!screen || screen.k === "lobby") show("s-wait");
+  }
+  else if (m.t === "screen") { screen = m.s; render(); }
+  else if (m.t === "result") {
+    navigator.vibrate?.(m.ok ? 60 : [60, 60, 60]);
+    msg(m.ok ? "check" : m.ok === false ? "cross" : "bars", m.title, m.text, "", null, m.ok ? "good" : m.ok === false ? "bad" : "even");
+  }
+  else if (m.t === "kicked") { me = null; msg("exit", "Je bent uit het spel gehaald", "Wil je weer meedoen?", "Opnieuw meedoen", () => { fillJoin(); show("s-join"); }); }
+  else if (m.t === "full") { $("joinErr").textContent = "Het spel zit vol (max 6 spelers)."; show("s-join"); }
+}
+
+function render() {
+  const s = screen;
+  if (!me) return;
+  if (!s || s.k === "lobby") return show("s-wait");
+  if (s.k === "watch") return msg(s.icon, s.title || "Kijk naar de tv", s.text);
+  if (answered.has(s.q)) return msg("check", "Antwoord verstuurd", "Kijk naar de tv");
+  navigator.vibrate?.(40);
+  if (s.q !== shownQ) {   // almost out of time: send what is there, so nobody loses a drawing or a text
+    clearTimeout(autoSend);
+    if (s.secs && (s.free || s.k === "draw" || s.k === "pick" || s.k === "slide")) autoSend = setTimeout(() => {
+      if (screen?.q !== s.q || answered.has(s.q)) return;
+      if (s.k === "draw") { if (strokes.length) sendDrawing(); } else if (s.k === "pick") { if (picked.size) answer([...picked]); } else if (s.k === "slide") { if (!$("slideBtn").disabled) answer(+$("slideIn").value); } else if ($("numIn").value.trim()) answer($("numIn").value.trim().slice(0, 40));
+    }, (s.secs - 2) * 1000);
+  }
+  if (s.k === "q") {
+    $("qCat").textContent = plain(s.cat); $("qText").textContent = s.text; $("qText").className = s.text?.length > 90 ? "long" : "";
+    if ((s.sign || s.fast) && s.text?.includes("\n")) {   // Rekenrace and Algebra: the sum large, the question under it; only break before "en"
+      const [eq, ...ask] = s.text.split("\n"), sum = document.createElement("span");
+      sum.textContent = eq.replace(/ (?!en )/g, "\u00A0"); $("qText").className = "sum"; $("qText").replaceChildren(sum, ask.join("\n"));
+    }
+    $("qImg").hidden = !s.img; if (s.img) $("qImg").src = s.img;
+    $("opts").hidden = !s.opts; $("numBox").hidden = !!s.opts;
+    $("opts").className = "opts" + (s.colors ? " big" : s.opts?.length <= 2 ? " two" : s.opts?.length > 4 ? " many" : "");   // big = one button (Snelste vinger)
+    $("opts").innerHTML = "";
+    (s.opts || []).forEach((o, i) => {
+      const b = document.createElement("button");
+      const [sym, col] = s.marks?.[i] || OPT[i];   // marks: symbol + color per option, to match the TV when this phone sees fewer options
+      b.className = "opt"; b.style.background = s.colors?.[i] || col; b.style.color = inkOn(s.colors?.[i] || col);
+      const gift = !s.colors && /^🎁 ?/u.test(o);
+      b.classList.toggle("gift", gift);
+      b.innerHTML = (s.colors ? svg(/niet tikken/i.test(o) ? "hand" : /tik/i.test(o) ? "tap" : "check") : `<b>${sym}</b>${gift ? svg("gift") : ""}`) + "<span></span>";
+      b.querySelector("span").textContent = s.colors ? plain(o) : gift ? o.replace(/^🎁 ?/u, "") : o;
+      b.onclick = s.motion ? async () => { b.disabled = true; answer(await canFeel() ? i : -1); } : () => answer(i);
+      $("opts").append(b);
+    });
+    $("qScale").hidden = !s.scale; if (s.scale) setScale($("qScale"), s.scale.l, s.scale.r, s.scale.at);
+    $("rows").hidden = !s.word; $("numBox").classList.toggle("word", !!s.word);
+    if (s.word) {   // the tries so far, then an empty row with the first letter
+      const left = s.word.rows.length < 5 ? [[s.word.first + "    ", "     "]] : [];
+      $("rows").replaceChildren(...[...s.word.rows, ...left].map(([w, m]) => { const d = document.createElement("div"); [...w].forEach((c, i) => d.append(Object.assign(document.createElement("i"), { textContent: c, className: { g: "g", b: "b", ".": "x" }[m[i]] || "" }))); return d; }));
+    }
+    $("signBtn").hidden = !s.sign;
+    $("numBtn").disabled = !!s.lock; $("numBtn").textContent = s.lock ? "Fout! Wacht 3 seconden" : "Verstuur";   // Rekenrace: wrong answer
+    if (s.lock) setTimeout(() => { if (screen === s) { $("numBtn").disabled = false; $("numBtn").textContent = "Verstuur"; } }, s.lock * 1000);
+    $("numIn").inputMode = s.free ? "text" : "decimal";   // free = type a word (Leugenaar!), else a number
+    $("numIn").maxLength = s.word ? 5 : s.free ? 40 : 20;
+    $("numIn").placeholder = s.word ? "5 letters" : s.free ? "Typ je antwoord" : "Typ een getal";
+    if (s.q !== shownQ) {   // new question: empty the box (a reconnect re-sends the same one: keep what you typed)
+      shownQ = s.q; $("numIn").value = "";
+      if (!s.opts) $("numIn").focus();
+    }
+    show("s-q");
+  } else if (s.k === "map") {
+    $("mapCat").textContent = plain(s.cat); $("mapText").textContent = s.text;
+    show("s-map");
+    if (!map) {   // no country names on the tiles: that would give the answer away
+      map = L.map("map", { worldCopyJump: true, minZoom: 1 });
+      map.attributionControl.setPrefix(false);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 8, maxZoom: 10, attribution: "Esri" }).addTo(map);
+      map.on("click", e => {
+        pin ? pin.setLatLng(e.latlng) : (pin = L.marker(e.latlng, { icon: L.divIcon({ className: "pin", html: PIN, iconSize: [40, 40], iconAnchor: [20, 38] }) }).addTo(map));
+        $("mapBtn").disabled = false; $("mapBtn").textContent = "Verstuur";
+      });
+    }
+    map.invalidateSize();
+    if (s.q !== shownQ) {   // new photo: fresh map (a reconnect re-sends the same one: keep your pin)
+      shownQ = s.q; map.setView([25, 10], 1);
+      pin?.remove(); pin = null;
+      $("mapBtn").disabled = true; $("mapBtn").textContent = "Tik op de kaart";
+    }
+  } else if (s.k === "pick") {   // plot twist: tap your favourite games
+    $("pickCat").textContent = s.cat; $("pickText").textContent = s.text;
+    if (s.q !== shownQ) { shownQ = s.q; picked = new Set(); }
+    $("picks").className = s.order ? "order" : "";
+    const count = () => {
+      $("pickBtn").textContent = `Klaar (${picked.size} van ${s.max})`; $("pickBtn").disabled = s.order ? picked.size < s.max : !picked.size;
+      if (s.order) [...$("picks").children].forEach((b, i) => { const n = [...picked].indexOf(i) + 1; b.dataset.n = n || ""; });   // the order of tapping is the answer
+    };
+    $("picks").replaceChildren(...s.opts.map((o, i) => {
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "guest", textContent: o, onclick: () => {
+        if (!picked.delete(i) && picked.size < s.max) picked.add(i);
+        b.setAttribute("aria-pressed", picked.has(i)); count();
+      } });
+      b.setAttribute("aria-pressed", picked.has(i));
+      return b;
+    }));
+    count(); $("pickBtn").onclick = () => answer([...picked]);
+    show("s-pick");
+  } else if (s.k === "slide") {
+    $("slideCat").textContent = plain(s.cat); $("slideText").textContent = s.text;
+    if (s.q !== shownQ) { shownQ = s.q; setScale($("slideBox"), s.l, s.r, 50); $("slideBtn").disabled = true; $("slideBtn").textContent = "Schuif eerst"; }
+    show("s-slide");
+  } else if (s.k === "glass") {
+    $("glassCat").textContent = plain(s.cat);
+    if (s.q !== shownQ) { shownQ = s.q; pour(s); }
+    show("s-glass");
+  } else if (s.k === "draw") {
+    $("drawCat").textContent = plain(s.cat); $("drawText").textContent = s.text;
+    if (s.q !== shownQ) { shownQ = s.q; strokes = []; paint(); }
+    show("s-draw");
+  } else if (s.k === "claim") {
+    $("claimOpts").innerHTML = "";
+    s.colors.forEach(([name, color], i) => {
+      const b = document.createElement("button");
+      b.className = "opt"; b.style.background = color; b.style.color = inkOn(color); b.innerHTML = "<span></span>"; b.firstChild.textContent = name;
+      b.onclick = () => answer(i);
+      $("claimOpts").append(b);
+    });
+    $("claimOpts").classList.toggle("many", s.colors.length > 4);
+    show("s-claim");
+  }
+}
+function answer(a) {
+  if (answered.has(screen.q)) return;
+  answered.add(screen.q);
+  send(lastAns = { t: "answer", q: screen.q, a });
+  if (screen.fast) return ($("numIn").value = "");   // Rekenrace: the keyboard stays open for the next sum
+  msg("check", "Antwoord verstuurd", "Kijk naar de tv");
+}
+let map = null, pin = null;
+function setScale(el, l, r, at) { el.querySelector("input").value = at; const [a, b] = el.querySelectorAll("b"); a.textContent = l; b.textContent = r; }
+$("slideIn").oninput = () => { $("slideBtn").disabled = false; $("slideBtn").textContent = "Verstuur"; };
+$("slideBtn").onclick = () => answer(+$("slideIn").value);
+
+// ---------- Glas vol glühwein: how far the phone is from how it was held at the start (tilt and shaking in one number) ----------
+let feel = null, glassOn = null;   // feel = last measurement [x, y, z] in m/s²
+const onFeel = e => { const a = e.accelerationIncludingGravity; if (a && a.x != null) { feel = [a.x, a.y, a.z]; glassOn?.(); } };
+async function canFeel() {   // called from a tap: iPhones only ask for permission then
+  try {
+    if (!window.DeviceMotionEvent) return false;
+    if (DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission() !== "granted") return false;
+  } catch { return false; }
+  feel = null; removeEventListener("devicemotion", onFeel); addEventListener("devicemotion", onFeel);
+  for (let i = 0; i < 10 && !feel; i++) await new Promise(r => setTimeout(r, 100));
+  return !!feel;
+}
+// ponytail: FREE and SPILL are guesses (no real hand tested yet): glasses empty too fast? raise FREE; nobody spills? raise SPILL
+const FREE = 2.5, SPILL = 8;   // m/s² that costs nothing, and % per second for every m/s² above it
+const spill = (d, dt) => Math.max(0, d - FREE) * SPILL * Math.min(dt, 0.2);
+function pour(s) {
+  let level = 100, base = null, last = Date.now(), dry = false;
+  const start = last + s.hold * 1000, mine = () => screen === s || screen?.q === s.q;
+  const paintGlass = tilt => { $("glass").firstElementChild.style.height = `calc(${level * .92}% + 70px)`; $("glass").firstElementChild.style.transform = `rotate(${Math.max(-14, Math.min(14, tilt))}deg)`; $("glassTxt").textContent = Date.now() < start ? "Houd stil…" : dry ? "Je glas is leeg!" : `Nog ${Math.ceil(level)}% vol`; };
+  paintGlass(0);
+  glassOn = () => {
+    const t = Date.now(), dt = (t - last) / 1000; last = t;
+    if (!base) base = [...feel];
+    if (t < start) { base = base.map((b, i) => b + (feel[i] - b) * Math.min(1, dt * 3)); return paintGlass(0); }   // this is how the glass is held
+    if (dry) return;
+    level = Math.max(0, level - spill(Math.hypot(...feel.map((v, i) => v - base[i])), dt));
+    if (!level) { dry = true; navigator.vibrate?.(300); tellLevel(); }
+    paintGlass((feel[0] - base[0]) * 3);
+  };
+  const tellLevel = () => send({ t: "answer", q: s.q, a: Math.round(level) });
+  const beat = setInterval(() => { if (!mine()) { clearInterval(beat); glassOn = null; removeEventListener("devicemotion", onFeel); return; } tellLevel(); }, 700);
+}
+
+// ---------- drawing (Kladkunst) ----------
+let picked = new Set(), strokes = [], pen = "#2a0f14", autoSend = 0;
+const pad = $("pad"), g2 = pad.getContext("2d");
+function paint() {
+  g2.fillStyle = "#fff4e2"; g2.fillRect(0, 0, 480, 480);
+  g2.lineWidth = 7; g2.lineCap = g2.lineJoin = "round";
+  for (const { c, p } of strokes) { g2.strokeStyle = c; g2.beginPath(); g2.moveTo(...p[0]); (p.length > 1 ? p : [p[0], p[0]]).forEach(q => g2.lineTo(...q)); g2.stroke(); }
+  $("drawBtn").disabled = !strokes.length;
+}
+const at = e => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * 480 / r.width, (e.clientY - r.top) * 480 / r.height]; };
+let drawing = null;   // the finger that draws; a second finger is ignored
+pad.onpointerdown = e => { if (drawing != null) return; e.preventDefault(); drawing = e.pointerId; pad.setPointerCapture(e.pointerId); strokes.push({ c: pen, p: [at(e)] }); paint(); };
+pad.onpointermove = e => { if (e.pointerId === drawing && strokes.length) { strokes.at(-1).p.push(at(e)); paint(); } };
+pad.onpointerup = pad.onpointercancel = e => { if (e.pointerId === drawing) drawing = null; };
+[["Zwart", "#2a0f14"], ["Rood", "#d8323c"], ["Groen", "#1c7a45"], ["Blauw", "#2b5f8f"]].forEach(([name, c]) => {
+  const b = Object.assign(document.createElement("button"), { type: "button", className: "pen", onclick: () => { pen = c; document.querySelectorAll(".pen").forEach(x => x.setAttribute("aria-pressed", x === b)); } });
+  b.style.background = c; b.setAttribute("aria-label", name); b.setAttribute("aria-pressed", c === pen);
+  $("pens").append(b);
+});
+$("pens").append(Object.assign(document.createElement("button"), { type: "button", className: "alt", textContent: "Stap terug", onclick: () => { strokes.pop(); paint(); } }));
+const sendDrawing = () => answer(pad.toDataURL("image/jpeg", 0.7));
+$("drawBtn").onclick = sendDrawing;
+$("mapBtn").onclick = () => { if (pin) { const ll = pin.getLatLng().wrap(); answer([ll.lat, ll.lng]); } };
+$("numBox").onsubmit = e => {   // OK button and the keyboard Go/Enter key
+  e.preventDefault();
+  if (screen.word) {
+    const w = $("numIn").value.trim().normalize("NFD").replace(/[^a-z]/gi, "").toUpperCase();
+    return w.length === 5 ? answer(w) : $("numIn").focus();
+  }
+  if (screen.free) {
+    const t = $("numIn").value.replace(screen.scale ? /[\d%]+/g : /$^/, "").trim().slice(0, 40);   // Op de schaal: a number would be too easy
+    if (!t) return $("numIn").focus();
+    $("numIn").blur();
+    return answer(t);
+  }
+  const v = $("numIn").value.replace(/\s|[.,](?=\d{3}\b)/g, "").replace(",", ".").replace("−", "-"), n = Number(v);   // "1.912", "1,912" and "2 013" are all whole numbers
+  if (v === "" || !Number.isFinite(n)) return $("numIn").focus();
+  if (!screen.fast) $("numIn").blur();
+  answer(n);
+};
+
+// ---------- join form ----------
+let guests = { names: [], taken: [] };
+const isName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+function showGuests() {   // the guest list of this evening: tap your name instead of typing it
+  $("guestBox").hidden = !guests.names.length;
+  $("nameLbl").textContent = guests.names.length ? "Staat je naam er niet bij? Typ hem hier" : "Jouw naam";
+  $("guests").replaceChildren(...guests.names.map(n => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "guest", textContent: n, onclick: () => { $("name").value = n; showGuests(); joke(); } });
+    b.disabled = guests.taken.some(t => isName(t, n)) && !isName(n, me?.name || "");
+    b.setAttribute("aria-pressed", isName(n, $("name").value));
+    return b;
+  }));
+}
+$("name").oninput = () => { showGuests(); joke(); };
+$("signBtn").onclick = () => { const e = $("numIn"), v = e.value.trim(); e.value = /^[-−]/.test(v) ? v.slice(1) : "−" + v; e.focus(); };   // the iPhone number pad has no minus
+function fillJoin() {
+  $("code").value ||= code; $("name").value ||= me?.name || localStorage.myName || "";
+  photo ||= me?.photo || localStorage.myPhoto || ""; setFace($("face"), photo); showGuests();
+  $("photoHint").textContent = photo ? "Tik om een nieuwe selfie te maken" : "Tik om een selfie te maken";
+}
+// after a selfie: the photo big, with a clear way to make another one
+let fresh = false;   // a selfie was made on this page
+const camera = () => $("photoIn").click();
+const isJoke = () => isName($("name").value || me?.name || "", "Nhi");
+function ask(text, ok, again, onAgain, onOk) {
+  setFace($("shotFace"), photo); $("shotTxt").textContent = text; $("shotOk").textContent = ok; $("shotAgain").textContent = again;
+  $("shotOk").onclick = () => { $("shot").close(); onOk?.(); };
+  $("shotAgain").onclick = () => { $("shot").close(); onAgain(); };
+  if (!$("shot").open) $("shot").showModal();
+}
+const showShot = () => ask("Mooie foto!", "Doorgaan", "Nieuwe foto maken", retake);
+function keepShot() {   // show it here, and on the TV when already in the game
+  setFace($("face"), photo); $("photoHint").textContent = "Mooi! Tik om een nieuwe foto te maken";
+  if (me) { localStorage.myPhoto = photo; send({ t: "join", name: me.name, photo }); }
+}
+// a joke for one guest: her selfie becomes another photo (sent by the server), and a new one takes some persuading
+const joke = () => { if (fresh && !localStorage.joke && isJoke()) send({ t: "selfie", name: "Nhi" }); };
+function retake() {
+  if (localStorage.joke !== "on" || !isJoke()) return camera();
+  ask("Jij mag geen foto opnieuw maken!", "Accepteren", "Toch opnieuw maken", () =>
+    ask("Weet je het heel zeker? Je neus is te groot en past waarschijnlijk niet op de camera.", "Foto houden, want mijn neus past waarschijnlijk niet", "Toch proberen", () =>
+      ask("Eerst Sem 100 euro geven", "Foto behouden", "Accepteren en Sem 100 euro geven", () => { localStorage.joke = "done"; camera(); })));
+}
+$("photoBtn").onclick = $("newPhoto").onclick = retake;
+$("photoIn").onchange = async () => {
+  const f = $("photoIn").files[0];
+  if (!f) return;
+  const bmp = await createImageBitmap(f), s = Math.min(bmp.width, bmp.height);
+  const c = document.createElement("canvas"); c.width = c.height = 480;
+  // square crop, a little above the middle: that's where the face usually is
+  c.getContext("2d").drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) * 0.3, s, s, 0, 0, 480, 480);
+  photo = c.toDataURL("image/jpeg", 0.8);
+  fresh = true; $("photoIn").value = "";   // the same file again also counts as a new photo
+  if (isJoke() && !localStorage.joke && ws?.readyState === 1) return joke();   // the answer brings the photo
+  keepShot(); showShot();
+};
+$("joinBtn").onclick = () => {
+  const c = $("code").value.trim().toUpperCase(), name = $("name").value.trim();
+  if (!/^[A-Z]{4}$/.test(c)) return ($("joinErr").textContent = "De code bestaat uit 4 letters.");
+  if (!name) return ($("joinErr").textContent = "Vul je naam in."), $("name").focus();
+  $("joinErr").textContent = "";
+  localStorage.myName = name; if (photo) localStorage.myPhoto = photo;
+  pending = { t: "join", name, photo };
+  if (c !== code || ws?.readyState !== 1) { code = c; connect(); } else send(pending);
+};
+$("editBtn").onclick = () => { fillJoin(); show("s-join"); };
+
+$("editBtn").innerHTML = svg("edit") + "Naam of foto wijzigen";
+if (params.get("r")) $("code").parentElement.hidden = true;
+fillJoin();
+if (code) connect(); else show("s-join");
+</script>
+</body>
+</html>
