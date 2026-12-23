@@ -198,6 +198,9 @@
   .geomap{height:38vh;border-radius:var(--r);flex:none;color:var(--night)}
   .geomap .av{width:40px;height:40px;border-width:4px}
   @media (max-height:500px){.geomap{height:34vh} .tiles:has(.tile:nth-child(5)){gap:1.2vmin} .tiles:has(.tile:nth-child(5)) .tile{font-size:13px;line-height:1.05} .tiles:has(.tile:nth-child(5))~.answered .p{flex-direction:row} .tiles:has(.tile:nth-child(5))~.answered .av{width:6vmin;height:6vmin}}
+  /* Leugenaar! with 2 lies each: up to 13 answers */
+  .tiles:has(.tile:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;gap:1.2vmin;flex:none} .tiles:has(.tile:nth-child(9)) .tile{font-size:clamp(11px,2.6vmin,58px);line-height:1.08;padding:.5vmin 1.2vmin;gap:1vmin;min-height:7.4vmin} .tiles:has(.tile:nth-child(9)) .tile>span:not(.who){min-width:0;overflow-wrap:anywhere} .tiles:has(.tile:nth-child(9)) .who .av{width:5vmin;height:5vmin;font-size:2.4vmin}
+  #quizBody:has(.tile:nth-child(9)) .qq{font-size:clamp(16px,4.6vmin,100px)} .tiles:has(.tile:nth-child(9))~.answered .p{flex-direction:row} .tiles:has(.tile:nth-child(9))~.answered .av{width:5.5vmin;height:5.5vmin} .tiles:has(.tile:nth-child(9)):has(.ok)~.answered{display:none}
   .geomap .goal{display:grid;place-items:center;border-radius:50%;background:var(--brass);color:var(--night);font-size:24px}
 
   /* Op de schaal, Schatkist, Woordrace, Op volgorde, Glas vol glühwein */
@@ -264,6 +267,9 @@
   .fall{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}   /* knit confetti, once */
   .fall i{position:absolute;top:-6vh;width:2.4vmin;height:2.9vmin;clip-path:polygon(0 0,50% 33%,100% 0,100% 67%,50% 100%,0 67%);animation:drop linear 1 forwards}
   @keyframes drop{to{transform:translateY(112vh)}}
+  .photos{z-index:3} .photos img{position:absolute;height:auto} .photos .drop{top:-52vmin;animation:photodrop linear 1 both} .photos .pop{width:46vmin;opacity:0;animation:photopop 2.4s ease-out 1 both}
+  @keyframes photodrop{from{transform:rotate(var(--a))}to{transform:translateY(calc(100vh + 100vmin)) rotate(var(--b))}}
+  @keyframes photopop{0%{opacity:0;transform:scale(.2) rotate(var(--a))}18%{opacity:1;transform:scale(1.06) rotate(var(--a))}26%,72%{opacity:1;transform:rotate(var(--a))}100%{opacity:0;transform:scale(.6) rotate(var(--a))}}
 
   /* the host's line, in the strip under the game */
   #say{position:absolute;left:50%;bottom:0;height:var(--strip);max-width:54vw;display:flex;align-items:center;transform:translateX(-50%);font-size:clamp(14px,3.1vmin,68px);font-weight:700;line-height:1.1;text-align:center;
@@ -589,6 +595,7 @@ function connectRoom() {
     const m = JSON.parse(e.data);
     if (m.t === "players") { players = m.list; renderRoster(); }
     else if (m.t === "answer") onAnswer?.(m);
+    else if (m.t === "rain") photoRain(m.photos);
   };
   s.onclose = lost;
 }
@@ -659,7 +666,7 @@ $("homeBtn").onclick = goBack;
 $("quitBtn").onclick = () => { if ($("doneBtn") || confirm("Dit spel stoppen? De punten blijven bewaard.")) goBack(); };
 
 // ---------- quiz ----------
-const OPT = [["▲", "#b92f28"], ["◆", "#2b5f8f"], ["●", "#8a6410"], ["■", "#2b7a4f"], ["★", "#6d4596"], ["♥", "#a34a1a"], ["✚", "#1d6e73"], ["⬟", "#59655f"]];   // same as join.html
+const OPT = [["▲", "#b92f28"], ["◆", "#2b5f8f"], ["●", "#8a6410"], ["■", "#2b7a4f"], ["★", "#6d4596"], ["♥", "#a34a1a"], ["✚", "#1d6e73"], ["⬟", "#59655f"], ["▼", "#7a3b6b"], ["◗", "#3f6b1f"], ["◇", "#40518f"], ["○", "#8a3a52"], ["□", "#2a6a5a"]];   // same as join.html
 let x2 = 1;   // 2 in the double-points rounds after the plot twist; every place that hands out points multiplies by it
 const badge = () => (x2 > 1 ? ` <b class="x2">x2</b>` : "");
 const RANK_PTS = [150, 110, 80, 60, 40, 20];   // number questions: closest gets the most
@@ -815,6 +822,15 @@ async function showBoard(title, ms) {
   return list;
 }
 
+// 28 December: cut-out photos rain over the winner, some pop up big and go away again; then the screen is clean
+function photoRain(photos) {
+  if (!photos.length || !$("doneBtn")) return;   // only over the final result
+  const box = Object.assign(document.createElement("div"), { className: "fall photos" }), img = (k, cls, css) => { const i = new Image(); i.src = photos[k % photos.length]; i.alt = ""; i.className = cls; i.style.cssText = css; box.append(i); };
+  for (let k = 0; k < 40; k++) img(k, "drop", `left:${Math.random() * 90 - 2}%;width:${14 + Math.random() * 12}vmin;--a:${Math.random() * 80 - 40}deg;--b:${Math.random() * 240 - 120}deg;animation-duration:${4 + Math.random() * 2.5}s;animation-delay:${k * 0.35}s`);
+  for (let k = 0; k < 10; k++) img(k, "pop", `left:${[4, 62, 30, 66, 8][k % 5]}%;top:${[8, 30, 38, 4, 42][k % 5]}%;--a:${Math.random() * 30 - 15}deg;animation-delay:${1.5 + k * 1.6}s`);
+  $("quizBody").append(box);
+  setTimeout(() => box.remove(), 22000);
+}
 async function finale(ev) {
   const run = quizRun;
   x2 = 1;
@@ -847,6 +863,7 @@ async function finale(ev) {
       : { t: "result", title: `${names(best)} ${best.length > 1 ? "winnen" : "wint"} de prijs`, text: `Jij werd ${1 + list.filter(o => total(o) > total(p)).length}e met ${total(p)} punten` });
     $("quizBody").insertAdjacentHTML("beforeend", `<div class="fall">${Array.from({ length: 80 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${YARN["sbkre"[i % 5]]};animation-duration:${2.5 + Math.random() * 2.5}s;animation-delay:${Math.random() * 2.5}s"></i>`).join("")}</div>`);
     say(`Gefeliciteerd ${names(best)}!`, 9000);
+    if (String(ev) === "28") setTimeout(() => { if (run === quizRun) tell({ t: "rain" }); }, 4000);   // first a moment to read who won
   }
   $("quizBody").insertAdjacentHTML("beforeend", `<div class="row"><button class="pill" id="doneBtn">Terug naar het programma</button></div>`);
   $("doneBtn").onclick = goBack;
@@ -869,13 +886,13 @@ const PARTY_ROUNDS = {
   react: { icon: "⚡", title: "Snelste vinger", ex: "het scherm wordt groen. Jij tikt na 0,3 seconde, een ander na 0,4. Jij wint deze poging.", how: ["Je telefoon en de tv worden ROOD: niet tikken!", "Wordt het GROEN? Tik dan zo snel als je kan. 3 pogingen."], pts: "Snelste = 150 punten, dan 100, 70… Te vroeg getikt = 0", play: () => reaction(times(3)) },
   geo:   { icon: "🌍", title: "Waar ter wereld?", ex: "het is de Eiffeltoren. Jij prikt Lyon (400 km ernaast), een ander Rome (1100 km). Jij krijgt 130, de ander 95.", how: ["Je ziet 5 keer een foto van een plek op de tv.", "Zet op je telefoon een speld op de wereldkaart (knijp om in te zoomen) en tik Verstuur."], pts: "Hoe dichterbij, hoe meer: binnen 100 km = 150 punten, 1000 km = 100, 5000 km = 20, andere kant van de wereld = 0", play: () => geoRound(times(5)) },
   herd:  { icon: "🐑", title: "Kudde-denken", ex: "4 van de 6 kiezen Home Alone. Die 4 krijgen allemaal punten.", min: 2, how: ["Een vraag zonder goed antwoord, zoals: wat is de beste kerstfilm?", "Kies wat volgens jou de MEESTE anderen kiezen."], pts: "Hoor je bij de grootste groep? 100 punten. Zijn er twee groepen even groot? Dan 50. Ben je de enige? Dan ben je het rendier 🦌", play: () => herdRound(times(5)) },
-  liar:  { icon: "🤥", title: "Leugenaar!", ex: "“Een groep flamingo’s heet een ___.” Jij typt “roze wolk” en hoopt dat iemand erin trapt.", min: 2, how: ["Je ziet een raar maar waar feitje met een gat erin. 3 keer.", "Typ op je telefoon een nep-antwoord dat echt lijkt.", "Daarna kies je welk antwoord écht is."], pts: "Echte gekozen = 100 punten · trapt iemand in jouw leugen? 30 punten per persoon", play: () => liarRound(times(3)) },
+  liar:  { icon: "🤥", title: "Leugenaar!", ex: "“Een groep flamingo’s heet een ___.” Jij typt “roze wolk” en hoopt dat iemand erin trapt.", min: 2, how: ["Je ziet een raar maar waar feitje met een gat erin. 3 keer.", "Typ op je telefoon 2 nep-antwoorden die echt lijken.", "Daarna kies je welk antwoord écht is."], pts: "Echte gekozen = 100 punten · trapt iemand in een leugen van jou? 30 punten per persoon", play: () => liarRound(times(3)) },
   grinch:{ icon: "😈", title: "Gifcadeautje", ex: "de Grinch stopt kolen in cadeautje 3. Kies jij 3, dan krijg je niks en de Grinch wel.", min: 2, how: ["De koploper begint als Grinch en stopt stiekem kolen in één van de 5 cadeautjes.", "De rest kiest op de telefoon een cadeautje. 3 keer, steeds een andere Grinch."], pts: "Goed cadeautje = 100 punten · de Grinch krijgt 75 per speler die de kolen pakt", play: () => grinchRound(times(3)) },
   know:  { icon: "💬", title: "Ken je mij?", ex: "“Wat eet ??? stiekem ’s nachts? Pindakaas uit de pot.” Jij denkt: dat gaat over Kim, en Bo schreef het.", min: 3, how: ["Je krijgt op je telefoon een vraag over iemand hier. Typ een antwoord.", "De tv toont elk antwoord zonder namen: over wie gaat het, en wie schreef het?", "Schreef je het zelf? Tik dan zomaar iets, zodat niemand het merkt."], pts: "Over wie goed = 75 punten · schrijver goed = 50 · de schrijver krijgt 25 per goede gok", play: knowRound },
   draw:  { icon: "🎨", title: "Kladkunst", ex: "jij tekent “een koe op de fiets”. Een ander verzint “verdwaald paard”. Wie de echte titel kiest, krijgt punten.", min: 3, how: ["Iedereen tekent op de telefoon iets anders. Je hebt ruim een minuut en mooi hoeft niet!", "Daarna verzin je bij tekeningen van anderen een neptitel.", "Bij elke tekening kies je op je telefoon de échte titel."], pts: "Echte titel gekozen = 75 punten · trapt iemand in jouw neptitel? 25 per persoon · de tekenaar krijgt 15 per persoon die het goed heeft", play: drawRound },
   split: { icon: "💔", title: "Verdeel de kamer", ex: "“Je krijgt gratis pizza, maar je moet hem met je voeten eten.” Zegt de helft ja en de helft nee? Dan krijg jij 300 punten.", min: 3, how: ["Je krijgt op je telefoon het begin van een dilemma. Maak het af!", "De anderen stemmen: ja of nee?", "Probeer de groep precies in tweeën te splitsen."], pts: "Helft ja en helft nee = 300 punten voor de bedenker. Hoe schever, hoe minder. Iedereen hetzelfde = 0", play: splitRound },
   spy:   { icon: "🕵️", title: "De Bedrieger", ex: "het woord is “sneeuwpop”. Jij zegt “wortel”. De bedrieger kent het woord niet en moet bluffen.", min: 3, how: ["Iedereen ziet op zijn telefoon een geheim woord… behalve één: de bedrieger!", "Geef om de beurt hardop één woord als hint. Niet te makkelijk!", "Stem daarna op je telefoon wie de bedrieger is."], pts: "Stem je op de bedrieger? 100 punten. Krijgt de bedrieger niet de meeste stemmen? Dan ontsnapt die en krijgt 250", play: () => spyRound(times(2)) },
-  scale: { icon: "📏", title: "Op de schaal", ex: "de schaal loopt van koud naar heet en het streepje staat bijna bij heet. Jij typt “kop thee”.", min: 2, how: ["Je ziet op je telefoon een schaal met een geheime plek. Typ iets dat daar precies past.", "De anderen zien jouw hint en schuiven naar de plek die jij bedoelde."], pts: "Precies goed = 100 punten, hoe verder weg hoe minder · de bedenker krijgt wat de anderen gemiddeld kregen", play: scaleRound },
+  scale: { icon: "📏", title: "Op de schaal", ex: "de schaal loopt van koud naar heet en het streepje staat bijna bij heet. Jij typt “kop thee”.", min: 2, how: ["Je ziet op je telefoon een schaal met een geheime plek. Typ iets dat daar precies past. Dat doe je 2 keer.", "De anderen zien jouw hint en schuiven naar de plek die jij bedoelde."], pts: "Precies goed = 50 punten per hint, hoe verder weg hoe minder · de bedenker krijgt wat de anderen gemiddeld kregen", play: scaleRound },
   hum:   { icon: "🎵", title: "Neurie-ronde", ex: "Kim neuriet “Jingle Bells”. Jij tikt snel op de goede titel.", min: 2, how: ["Kies op je telefoon één van twee liedjes.", "Ben je aan de beurt? Neurie het, zonder woorden!", "De rest kiest zo snel mogelijk de goede titel."], pts: "Goed = 60 punten, plus tot 40 extra als je snel bent · wie neuriet krijgt 25 per goede gok", play: humRound },
   loot:  { icon: "💰", title: "Schatkist van de Kerstman", ex: "je hebt 60 punten en de Grinch is al een keer langs geweest. Blijven of wegsluipen?", min: 2, how: ["Er komen steeds cadeaus met punten voor iedereen die binnen is. 3 keer.", "Kies elke keer: blijven voor meer, of wegsluipen met je buit?", "Komt hetzelfde gevaar twee keer? Dan is iedereen die nog binnen is alles kwijt."], pts: "Wat je meeneemt, zijn je punten. Kies je niks, dan sluip je weg", play: () => lootRound(times(3)) },
   word:  { icon: "🔤", title: "Woordrace", ex: "het woord is “tafel”. Jij typt “taart”: de T en de A vooraan worden groen.", how: ["Iedereen raadt hetzelfde woord van 5 letters. De eerste letter staat er al. 3 woorden.", "Groen = goede plek. Geel = zit erin, maar op een andere plek.", "Je hebt 5 beurten per woord en 90 seconden."], pts: "Als eerste geraden = 150 punten, dan 110, 80, 60, 40, 20", play: () => wordRound(times(3)) },
@@ -984,7 +1001,7 @@ async function playRound(rounds, r, ev) {
   if (run === quizRun && (r + 1 < rounds.length || !twisted(rounds))) await showBoard(`Stand na ronde ${r + 1} van ${rounds.length}`, 8000);
 }
 
-const ONE_EACH = { math: "5 snelle sommen", algebra: "1 som", react: "1 poging", geo: "1 foto", tf: "1 stelling", grinch: "1 keer", spy: "1 keer", know: "1 antwoord wordt geloot", draw: "1 tekening wordt geloot", split: "ieder 1 dilemma", scale: "1 hint wordt geloot", hum: "1 liedje wordt geloot", loot: "1 schatkist", word: "1 woord", order: "1 rijtje", glass: "1 glas" };
+const ONE_EACH = { math: "5 snelle sommen", algebra: "1 som", react: "1 poging", geo: "1 foto", tf: "1 stelling", grinch: "1 keer", spy: "1 keer", know: "1 antwoord wordt geloot", draw: "1 tekening wordt geloot", split: "ieder 1 dilemma", scale: "1 hint wordt geloot, tot 200 punten", hum: "1 liedje wordt geloot", loot: "1 schatkist", word: "1 woord", order: "1 rijtje", glass: "1 glas" };
 // the plot twist: everyone picks 5 games on the phone, the 5 with the most votes are played again for double points
 async function twist(rounds, ev) {
   const run = quizRun;
@@ -995,8 +1012,8 @@ async function twist(rounds, ev) {
   tune("jingle");
   await intro("Plottwist!", "Het is nog niet voorbij…", "★");
   if (run !== quizRun) return;
-  body(`<div class="timer"></div><div class="rule">${motif("★", true)}<div><h2>Plottwist!</h2><div class="qq">Kies op je telefoon ${max} spellen</div><p class="hint">De ${max} met de meeste stemmen spelen we opnieuw, met nieuwe vragen en dubbele punten!</p></div></div><div class="answered"></div>`);
-  const votes = await collect(() => ({ k: "pick", cat: "Plottwist!", text: `Kies ${max} spellen voor dubbele punten`, opts: games.map(k => PARTY_ROUNDS[k].title), max }), 60,
+  body(`<div class="timer"></div><div class="rule">${motif("★", true)}<div><h2>Plottwist!</h2><div class="qq">Kies op je telefoon ${max} spellen</div><p class="hint">De ${max} met de meeste stemmen spelen we opnieuw, met nieuwe vragen en dubbele punten! Weet je niet meer wat een spel was? Tik op je telefoon op Uitleg spellen.</p></div></div><div class="answered"></div>`);
+  const votes = await collect(() => ({ k: "pick", cat: "Plottwist!", text: `Kies ${max} spellen voor dubbele punten`, opts: games.map(k => PARTY_ROUNDS[k].title), how: games.map(k => plain(`${CAM[k] ? "Camera-spel. " : ""}${PARTY_ROUNDS[k].how.join(" ")}`)), max }), 90,
     a => (Array.isArray(a) && a.length && a.length <= max && new Set(a).size === a.length && a.every(i => pick(games.length)(i) != null) ? a : null));
   if (run !== quizRun) return;
   const n = k => [...votes.values()].filter(a => a.includes(games.indexOf(k))).length;
@@ -1196,22 +1213,24 @@ const scalePts = d => Math.max(0, to5(100 - 4 * d));   // spot on = 100, 10 off 
 const rail = (l, r, marks) => `<div class="scale"><div class="rail">${marks}</div><div class="ends"><b>${esc(l)}</b><b>${esc(r)}</b></div></div>`;
 async function scaleRound() {
   const run = quizRun, cat = "📏 Op de schaal", field = shuffle([...online()]), jobs = new Map();
-  for (const p of field) { const [l, r] = take("scale", SCALES).split("|"); jobs.set(p.id, { l, r, at: 5 * rnd(1, 19) }); }
+  // everyone writes 2 hints for half the points each; the double round has one hint by lot, for twice the full points
+  const each = times(2), rate = x2 > 1 ? 2 : 0.5;
+  for (const p of field) jobs.set(p.id, Array.from({ length: each }, () => { const [l, r] = take("scale", SCALES).split("|"); return { l, r, at: 5 * rnd(1, 19) }; }));
   show("quiz");
-  body(`${top(cat, "Schrijven")}<div class="timer"></div><div class="qq">Op je telefoon staat een schaal met een geheime plek.</div><div class="hint">Typ iets dat precies op die plek past. Cijfers mogen niet!</div><div class="answered"></div>`);
-  const wrote = await collect(p => (jobs.has(p.id) ? { k: "q", cat: "✍️ Niet verklappen!", text: "Typ iets dat precies bij het streepje past", free: true, scale: jobs.get(p.id) } : { k: "watch", icon: "eye", title: "Straks raad je mee" }), 60,
-    a => asText(typeof a === "string" ? a.replace(/[\d%]+/g, "") : a));
+  body(`${top(cat, "Schrijven")}<div class="timer"></div><div class="qq">Op je telefoon staat een schaal met een geheime plek.</div><div class="hint">Typ iets dat precies op die plek past${each > 1 ? ", 2 keer" : ""}. Cijfers mogen niet!</div><div class="answered"></div>`);
+  const wrote = await collect((p, k) => (jobs.has(p.id) ? { k: "q", cat: `✍️ ${each > 1 ? `Hint ${k + 1} van ${each}. ` : ""}Niet verklappen!`, text: "Typ iets dat precies bij het streepje past", free: true, scale: jobs.get(p.id)[k] } : { k: "watch", icon: "eye", title: "Straks raad je mee" }), each > 1 ? 100 : 60,
+    a => { const t = asText(typeof a === "string" ? a.replace(/[\d%]+/g, "") : a); return each > 1 ? t : t && [t]; }, each);
   if (run !== quizRun) return;
-  const all = field.filter(p => wrote.has(p.id)), list = all.slice(0, times(all.length));   // double points: one hint, by lot
+  const all = Array.from({ length: each }, (_, k) => field.filter(p => wrote.get(p.id)?.[k]).map(w => ({ w, ...jobs.get(w.id)[k], hint: wrote.get(w.id)[k] }))).flat(), list = all.slice(0, times(all.length));
   if (!list.length) { say("Niemand schreef iets…"); await sleep(3000); return; }
   for (let i = 0; i < list.length && run === quizRun; i++) {
-    const w = list[i], { l, r, at } = jobs.get(w.id), hint = wrote.get(w.id), head = `${top(cat, `Hint ${i + 1} / ${list.length}`)}`;
+    const { w, l, r, at, hint } = list[i], head = `${top(cat, `Hint ${i + 1} / ${list.length}`)}`;
     body(`${head}<div class="timer"></div><div class="hint">${esc(w.name)} zegt:</div><div class="said"></div>${rail(l, r, "")}<div class="answered"></div>`);
     inBody(".said").textContent = `“${hint}”`;
     const g = await collect(p => (p.id === w.id ? { k: "watch", icon: "eye", title: "Jouw hint!", text: "Niks verklappen…" } : { k: "slide", cat, text: `“${hint}”`, l, r }), 30,
       a => (Number.isFinite(a) && a >= 0 && a <= 100 ? Math.round(a) : null));
     if (run !== quizRun) return;
-    const pts = new Map([...g].map(([id, a]) => [id, x2 * scalePts(Math.abs(a - at))]));
+    const pts = new Map([...g].map(([id, a]) => [id, to5(rate * scalePts(Math.abs(a - at)))]));
     const own = g.size ? to5([...pts.values()].reduce((a, b) => a + b, 0) / g.size) : 0;   // the writer gets what the others got on average
     for (const [id, n] of pts) { addPts(id, n); toPhone(id, { t: "result", ok: n > 0, title: n ? `+${n} punten` : "Te ver weg!", text: `Jij zat er ${Math.abs(g.get(id) - at)} streepjes naast` }); }
     addPts(w.id, own);
@@ -1529,13 +1548,15 @@ async function geoRound(n) {
 // ---------- shared by the phone games below ----------
 // Show every phone its own screen and wait until everyone who got a question ("q") answered, or time is up.
 // check(a, p) cleans an answer, or returns null to ignore it.
-async function collect(screen, secs, check) {
-  const run = quizRun, id = `${run}-${++qSeq}`, answers = new Map(), field = [];
-  for (const p of online()) {
-    const s = screen(p);
-    toPhone(p.id, { t: "screen", s: { ...s, q: id, secs } });
-    if (s.k !== "watch") field.push(p);
-  }
+// each > 1: every phone gets that many screens (screen(p, k)) one after the other in the same time, and its answer is a list.
+async function collect(screen, secs, check, each = 1) {
+  const run = quizRun, id = `${run}-${++qSeq}`, answers = new Map(), field = [], lists = new Map(), t0 = now(), qOf = k => (k ? `${id}/${k}` : id);
+  const ask = (p, k) => {
+    const s = screen(p, k);
+    toPhone(p.id, { t: "screen", s: { ...s, q: qOf(k), secs: Math.ceil(secs - (now() - t0)) } });
+    return s;
+  };
+  for (const p of online()) if (ask(p, 0).k !== "watch") field.push(p);
   const row = () => { const el = inBody(".answered"); if (el) el.innerHTML = field.map(p => `<div class="p ${answers.has(p.id) ? "yes" : "no"}">${av(p)}<span>${esc(p.name)}</span></div>`).join(""); };
   row();
   const bar = inBody(".timer"); if (bar) bar.innerHTML = `<i style="animation-duration:${secs}s"></i>`;
@@ -1544,15 +1565,19 @@ async function collect(screen, secs, check) {
     const timer = setTimeout(done, secs * 1000);
     onAnswer = m => {
       const p = field.find(f => f.id === m.id);
-      if (m.q !== id || !p || answers.has(p.id)) return;
+      const list = lists.get(m.id) || [];
+      if (m.q !== qOf(list.length) || !p || answers.has(p.id)) return;
       const a = check(m.a, p);
       if (a == null) return;
-      answers.set(p.id, a); beep(1000, 0.05, "triangle", 0.1); row();
+      lists.set(p.id, [...list, a]);
+      if (list.length + 1 < each) return ask(p, list.length + 1);
+      answers.set(p.id, each > 1 ? lists.get(p.id) : a); beep(1000, 0.05, "triangle", 0.1); row();
       if (field.every(f => answers.has(f.id) || !online().some(o => o.id === f.id))) { clearTimeout(timer); done(); }
     };
   });
   if (bar) bar.innerHTML = "";
   if (run === quizRun) closeQ();
+  if (each > 1) for (const [id, l] of lists) answers.set(id, l);   // time was up halfway: what is there counts
   return answers;
 }
 const pick = n => a => (Number.isInteger(a) && a >= 0 && a < n ? a : null);   // a valid option number
@@ -1602,12 +1627,12 @@ async function liarRound(n) {
     if (!bluffDeck.length) bluffDeck = stack(BLUFF);
     const b = seenItem(bluffDeck.pop());
     show("quiz");
-    body(`${top(cat, `Vraag ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq"></div><div class="hint">Verzin op je telefoon een nep-antwoord dat echt lijkt!</div><div class="answered"></div>`);
+    body(`${top(cat, `Vraag ${i + 1} / ${n}`)}<div class="timer"></div><div class="qq"></div><div class="hint">Verzin op je telefoon 2 nep-antwoorden die echt lijken!</div><div class="answered"></div>`);
     inBody(".qq").textContent = b.q;
     say("Hoe gekker hoe beter… maar wel geloofwaardig!", 5000);
-    const lies = await collect(() => ({ k: "q", cat: "✍️ Verzin een nep-antwoord", text: b.q, free: true }), 45, asText);
+    const lies = await collect((_, k) => ({ k: "q", cat: `✍️ Leugen ${k + 1} van 2`, text: b.q, free: true }), 80, asText, 2);
     if (run !== quizRun) return;
-    await findReal(cat, `Vraag ${i + 1} / ${n}`, b, [...lies], { q: b.q, ask: "Welk antwoord is écht?" });
+    await findReal(cat, `Vraag ${i + 1} / ${n}`, b, [...lies].flatMap(([id, l]) => l.map(t => [id, t])), { q: b.q, ask: "Welk antwoord is écht?" });
   }
 }
 // one real answer between the made-up ones; lies = [[player id, text]], artist = who drew it and therefore sits out
@@ -1615,9 +1640,9 @@ async function findReal(cat, count, b, lies, { q, ask, img, artist }) {
     const run = quizRun, [RIGHT, FOOL, ARTIST] = (artist ? [75, 25, 15] : [100, 30, 0]).map(n => n * x2), gained = new Map(), fooled = new Map(), knew = new Set(), isReal = t => [b.a, ...(b.alt || [])].some(x => norm(x) === norm(t)), add = (m, id, g) => m.set(id, (m.get(id) || 0) + g);
     const opts = [{ text: b.a, by: [] }];   // by = who wrote it; nobody = the real answer
     for (const [id, t] of lies) {
-      if (isReal(t)) { add(gained, id, RIGHT); knew.add(id); continue; }   // typed the real answer: points, but it can't be a lie
+      if (isReal(t)) { if (!knew.has(id)) add(gained, id, RIGHT); knew.add(id); continue; }   // typed the real answer: points, but it can't be a lie
       const same = opts.find(o => norm(o.text) === norm(t));
-      same ? same.by.push(id) : opts.push({ text: t, by: [id] });
+      same ? same.by.includes(id) || same.by.push(id) : opts.push({ text: t, by: [id] });
     }
     shuffle(opts).forEach(o => (o.text = neat(o.text)));
     const list = tiles(opts.map(o => o.text));
@@ -1629,7 +1654,7 @@ async function findReal(cat, count, b, lies, { q, ask, img, artist }) {
       const mine = opts.map((_, k) => k).filter(k => !opts[k].by.includes(p.id));
       views.set(p.id, mine);
       return { k: "q", cat, text: ask, opts: mine.map(k => opts[k].text), marks: mine.map(k => OPT[k]) };
-    }, 25, (a, p) => (Number.isInteger(a) ? views.get(p.id)[a] ?? null : null));
+    }, opts.length > 7 ? 40 : 25, (a, p) => (Number.isInteger(a) ? views.get(p.id)[a] ?? null : null));
     if (run !== quizRun) return;
     for (const [id, k] of votes) {
       if (!opts[k].by.length) { if (!knew.has(id)) add(gained, id, RIGHT); if (artist) add(gained, artist.id, ARTIST); }
@@ -1638,7 +1663,7 @@ async function findReal(cat, count, b, lies, { q, ask, img, artist }) {
     for (const [id, g] of gained) addPts(id, g);
     for (const p of online()) {
       const g = gained.get(p.id) || 0, f = fooled.get(p.id) || 0;
-      toPhone(p.id, { t: "result", ok: g ? true : false, title: g ? `+${g} punten` : "Helaas…", text: `${knew.has(p.id) ? "Jij typte het echte antwoord! " : ""}Echt was: ${neat(b.a)}${f ? ` · ${f} trapte${f > 1 ? "n" : ""} in jouw leugen!` : ""}` });
+      toPhone(p.id, { t: "result", ok: g ? true : false, title: g ? `+${g} punten` : "Helaas…", text: `${knew.has(p.id) ? "Jij typte het echte antwoord! " : ""}Echt was: ${neat(b.a)}${f ? ` · ${f} trapte${f > 1 ? "n" : ""} in jouw verzinsel!` : ""}` });
     }
     revealTiles(votes, k => !opts[k].by.length);
     $("quizBody").querySelectorAll(".tile").forEach((el, k) => {

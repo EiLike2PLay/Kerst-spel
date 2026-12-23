@@ -1,4 +1,4 @@
-import nhi from "./nhi.js";
+import nhi, { rain } from "./nhi.js";
 import { DurableObject } from "cloudflare:workers";
 
 // Same palette as the TV (public/index.html COLORS); every player gets the first free one.
@@ -94,6 +94,8 @@ export class Room extends DurableObject {
       } else if (m.t === "answer" && known) {
         this.send("host", json({ t: "answer", id, q: m.q, a: m.a }));
       }
+    } else if (m.t === "rain") {   // the TV asks for them at the end of the 28th
+      ws.send(json({ t: "rain", photos: rain }));
     } else if (m.t === "screen") {   // what every phone should show now
       await this.ctx.storage.setAlarm(Date.now() + KEEP_MS);   // still playing: never forget the room mid-game
       const s = json({ t: "screen", s: m.s });

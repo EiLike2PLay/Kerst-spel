@@ -74,6 +74,10 @@
   #newPhoto{width:auto;margin-top:18px}
   #shot{width:min(100%,420px);max-width:none;box-sizing:border-box;border:0;border-radius:var(--r);padding:22px;color:var(--snow);background:var(--wool);text-align:center}
   #shot[open]{display:grid;gap:14px;justify-items:center} #shot::backdrop{background:rgba(42,15,20,.85)}
+  #info{width:min(100%,420px);max-width:none;max-height:calc(100svh - 24px);box-sizing:border-box;border:0;border-radius:var(--r);padding:20px;color:var(--snow);background:var(--wool)} #info::backdrop{background:rgba(42,15,20,.85)}
+  #info[open]{display:flex;flex-direction:column;gap:12px} #info h2,#info p{margin:0} #infoList{overflow-y:auto;min-height:0;flex:1;border-block:2px solid var(--snow)} #info details+details{border-top:1px solid color-mix(in srgb,var(--snow) 35%,transparent)}
+  #info summary{min-height:46px;display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:600;cursor:pointer} #info summary::-webkit-details-marker{display:none} #info summary::after{content:"+";font-size:24px} #info details[open] summary::after{content:"−"} #info details p{padding-bottom:14px;line-height:1.4} #info button{flex:none}
+  #infoBtn{flex:none;min-height:44px;padding:8px}
   #shotFace{width:min(68vw,38svh);height:min(68vw,38svh);border:6px solid var(--snow)}
   /* knitted hem: drawn by knit() below, --kw = width of one repeat (44 stitches) */
   .knit{--kw:264px;display:none;flex:none;align-self:stretch;margin:0 calc(-1*var(--side));height:calc(var(--kw)*.5755 + env(safe-area-inset-bottom));
@@ -192,9 +196,12 @@
     <form id="numBox" class="num" action="#"><input id="numIn" inputmode="decimal" enterkeyhint="send" autocomplete="off" placeholder="Typ een getal" aria-labelledby="qText"><button id="signBtn" type="button" class="alt" hidden>± Plus of min</button><button id="numBtn">Verstuur</button></form>
   </section>
 
+  <dialog id="info"><h2>Uitleg spellen</h2><p>Tik op een spel om de uitleg te lezen.</p><div id="infoList"></div><button id="infoOk">Terug naar kiezen</button></dialog>
+
   <section id="s-pick">
     <span class="chip" id="pickCat"></span>
     <h2 id="pickText"></h2>
+    <button id="infoBtn" type="button" class="alt" hidden>Uitleg spellen</button>
     <div id="picks"></div>
     <button id="pickBtn" disabled></button>
   </section>
@@ -245,7 +252,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const OPT = [["▲", "#b92f28"], ["◆", "#2b5f8f"], ["●", "#8a6410"], ["■", "#2b7a4f"], ["★", "#6d4596"], ["♥", "#a34a1a"], ["✚", "#1d6e73"], ["⬟", "#59655f"]].map(([s, c]) => [s + "\uFE0E", c]);   // same as index.html; FE0E = never draw the symbol as an emoji
+const OPT = [["▲", "#b92f28"], ["◆", "#2b5f8f"], ["●", "#8a6410"], ["■", "#2b7a4f"], ["★", "#6d4596"], ["♥", "#a34a1a"], ["✚", "#1d6e73"], ["⬟", "#59655f"], ["▼", "#7a3b6b"], ["◗", "#3f6b1f"], ["◇", "#40518f"], ["○", "#8a3a52"], ["□", "#2a6a5a"]].map(([s, c]) => [s + "\uFE0E", c]);   // same as index.html; FE0E = never draw the symbol as an emoji
 const params = new URLSearchParams(location.search);
 const pid = localStorage.pid || (localStorage.pid = crypto.randomUUID());
 let code = (params.get("r") || localStorage.room || "").toUpperCase(), photo = "", ws, me = null, screen = null, answered = new Set(), retry = 0, shownQ = null, pending = null, lastAns = null;
@@ -369,6 +376,7 @@ function onMsg(m) {
 function render() {
   const s = screen;
   if (!me) return;
+  if (s?.k !== "pick") $("info").close();
   if (!s || s.k === "lobby") return show("s-wait");
   if (s.k === "watch") return msg(s.icon, s.title || "Kijk naar de tv", s.text);
   if (answered.has(s.q)) return msg("check", "Antwoord verstuurd", "Kijk naar de tv");
@@ -440,6 +448,8 @@ function render() {
     $("pickCat").textContent = s.cat; $("pickText").textContent = s.text;
     if (s.q !== shownQ) { shownQ = s.q; picked = new Set(); }
     $("picks").className = s.order ? "order" : "";
+    $("infoBtn").hidden = !s.how;
+    if (s.how) $("infoList").replaceChildren(...s.opts.map((o, i) => { const d = document.createElement("details"); d.name = "game"; d.append(Object.assign(document.createElement("summary"), { textContent: o }), Object.assign(document.createElement("p"), { textContent: s.how[i] })); return d; }));
     const count = () => {
       $("pickBtn").textContent = `Klaar (${picked.size} van ${s.max})`; $("pickBtn").disabled = s.order ? picked.size < s.max : !picked.size;
       if (s.order) [...$("picks").children].forEach((b, i) => { const n = [...picked].indexOf(i) + 1; b.dataset.n = n || ""; });   // the order of tapping is the answer
@@ -487,6 +497,8 @@ function answer(a) {
 }
 let map = null, pin = null;
 function setScale(el, l, r, at) { el.querySelector("input").value = at; const [a, b] = el.querySelectorAll("b"); a.textContent = l; b.textContent = r; }
+$("infoBtn").onclick = () => $("info").showModal();
+$("infoOk").onclick = () => $("info").close();
 $("slideIn").oninput = () => { $("slideBtn").disabled = false; $("slideBtn").textContent = "Verstuur"; };
 $("slideBtn").onclick = () => answer(+$("slideIn").value);
 
